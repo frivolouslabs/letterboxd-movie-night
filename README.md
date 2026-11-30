@@ -8,6 +8,20 @@ It's a fun gift for the movie person in your life: their own "Friend+" service, 
 
 **See it live:** [raytierneyplus.com](https://raytierneyplus.com) is a real example built with this template.
 
+## Screenshots
+
+From [raytierneyplus.com](https://raytierneyplus.com):
+
+![Home: a banner of the friend's recent favorites with their review, and collection tiles](docs/screenshots/home.jpg)
+
+| Rows mix the friend's Letterboxd with Top 10 and trending | Details show their rating and review |
+| --- | --- |
+| ![Rows](docs/screenshots/rows.jpg) | ![Details](docs/screenshots/details.jpg) |
+| **The vote on the TV**, with a QR code and live tally | **The results**, before the reveal |
+| ![Vote screen on a TV](docs/screenshots/vote-tv.jpg) | ![Results](docs/screenshots/results.jpg) |
+| **Tonight's pick** | **Voting from a phone** |
+| ![The reveal](docs/screenshots/reveal.jpg) | <img src="docs/screenshots/vote-phone.jpg" alt="Voting from a phone" width="300"> |
+
 ## What it does
 
 - **Home page:** a swipeable banner of the friend's recent favorites with their review, collection tiles, and about 20 rows. Rows like *Alex's Five-Star Films*, *Recently Watched by Alex*, *Because Alex Loved…* and *Alex's Favorite Thrillers* are mixed with *Top 10 Movies in the U.S. Today*, *Trending This Week*, *New Releases* and genre rows.
@@ -78,6 +92,10 @@ You need Node 22.5 or newer, a free [Cloudflare](https://dash.cloudflare.com/sig
 ### Optional
 
 - **Logo:** put a transparent PNG at `site/img/logo.png`. Without one, a text wordmark of `appName` is used.
+  The logo on raytierneyplus.com was made with ChatGPT's image generation, using this prompt:
+  > create a logo for [name]+ in the style of the disney+ logo
+
+  [Open ChatGPT with this prompt filled in](https://chatgpt.com/?q=create%20a%20logo%20for%20%5Bname%5D%2B%20in%20the%20style%20of%20the%20disney%2B%20logo), then swap `[name]` for your friend's name. Ask for a transparent background, or remove the background yourself, so the logo sits cleanly on the dark page. A logo styled after a real brand is fine for a private site among friends; don't use it commercially.
 - **Link previews:** put a 1200×630 image at `site/img/og.jpg`, and a square icon at `site/img/icon.png`.
 - **Rows:** edit `ROWS` in `lib/friend/rows.js` to reorder them, or to add genres (`genre: "Western"`) and TMDB rails (`tmdb: { path, params }`).
 
