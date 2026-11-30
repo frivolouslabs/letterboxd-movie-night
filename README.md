@@ -12,15 +12,19 @@ It's a fun gift for the movie person in your life: their own "Friend+" service, 
 
 From [raytierneyplus.com](https://raytierneyplus.com):
 
-![Home: a banner of the friend's recent favorites with their review, and collection tiles](docs/screenshots/home.jpg)
+![Home: a search bar, a banner of the friend's recent favorites with their review, and collection tiles](docs/screenshots/home.jpg)
 
 | Rows mix the friend's Letterboxd with Top 10 and trending | Details show their rating and review |
 | --- | --- |
 | ![Rows](docs/screenshots/rows.jpg) | ![Details](docs/screenshots/details.jpg) |
-| **The vote on the TV**, with a QR code and live tally | **The results**, before the reveal |
-| ![Vote screen on a TV](docs/screenshots/vote-tv.jpg) | ![Results](docs/screenshots/results.jpg) |
-| **Tonight's pick** | **Voting from a phone** |
-| ![The reveal](docs/screenshots/reveal.jpg) | <img src="docs/screenshots/vote-phone.jpg" alt="Voting from a phone" width="300"> |
+| **The friend's films**, with tabs, filters and sorts | **Search**, with the friend's films first |
+| ![Films page](docs/screenshots/films.jpg) | ![Search](docs/screenshots/search.jpg) |
+| **The vote on the TV**, with a QR code and live tally | **Anyone with the link can add a movie** |
+| ![Vote screen on a TV](docs/screenshots/vote-tv.jpg) | ![Add a movie](docs/screenshots/add-movie.jpg) |
+| **The results**, before the reveal | **Tonight's pick** |
+| ![Results](docs/screenshots/results.jpg) | ![The reveal](docs/screenshots/reveal.jpg) |
+
+<p align="center"><img src="docs/screenshots/vote-phone.jpg" alt="Voting from a phone" width="300"><br><em>Voting from a phone</em></p>
 
 ## What it does
 
@@ -31,7 +35,9 @@ From [raytierneyplus.com](https://raytierneyplus.com):
 - **Alex's Films** is the friend's whole library on one page, with tabs for Watched, Reviews and Watchlist. Filter by genre, length, decade, the friend's stars, US rating or liked. Sort by recently watched, rating, title, release date or runtime.
 - **Every page has its own address**, so you can bookmark or share it: `/c/alexs-five-star-films` for a row, `/films/reviews` for the Reviews tab, `/search?q=heat` for a search.
 - **Voting:** pick 2 to 6 movies, then **Start the vote**. The TV screen shows a QR code and a live tally, and **Share link** sends the vote by text, so people can vote from anywhere. Shared links preview with the vote's name and movies. Anyone with the link can also **＋ Add a movie** to the vote (up to 10), and it shows up on every screen. Each phone casts one named vote. **Reveal tonight's pick** does a slow, cinematic reveal, and a tie is broken at random.
-- **How it works** and **About** pop-ups, link previews, and phone, laptop and TV layouts. The TV voting screen fits on one screen.
+- **TV shows count too:** miniseries and specials the friend logged on Letterboxd, like *Over the Garden Wall*, are matched to the show.
+- **Keeps itself up to date:** an optional weekly job adds what the friend watched that week (see step 9).
+- **How it works** and **About** pop-ups, a **Make your own** link back to this repo, link previews, and phone, laptop and TV layouts. The TV voting screen fits on one screen.
 
 ## How it works
 
@@ -47,6 +53,7 @@ Votes and ballots ──► D1 (votes, ballots) ──► /api/votes, /api/ticke
 
 - **Hosting:** a static site in `site/` plus Cloudflare Pages Functions in `functions/api/`, with Cloudflare D1 (SQLite) for storage. There's no framework and no build tooling beyond a small placeholder-filling script.
 - **The friend's library** comes from Letterboxd's official **data export**, not from scraping their pages. Only the public diary RSS feed is read live, cached for an hour.
+- **Matching** each Letterboxd film to TMDB is strict. It takes the same title (ignoring a leading "The", British spellings and punctuation), or the title plus a subtitle ("… Part One"), within two years, and checks movies and TV together. If nothing fits, the film is left out rather than guessed; in practice that's single TV episodes. On a real 1,900-film library, all but 7 matched, with no wrong matches.
 - **Movie data** comes from [TMDB](https://www.themoviedb.org/). The TMDB token stays on the server; browsers never see it. Streaming info is from JustWatch, via TMDB.
 
 ## Set it up
@@ -90,7 +97,7 @@ You need Node 22.5 or newer, a free [Cloudflare](https://dash.cloudflare.com/sig
    unzip letterboxd-*.zip -d letterboxd-export
    ADMIN_KEY=your-admin-key npm run import -- letterboxd-export
    ```
-   Each film is matched on TMDB, 10 at a time, so a library of about 1,500 films takes a few minutes. Re-run it whenever they send a fresh export. Matched films are kept, and only ratings and order change.
+   Each film is matched on TMDB, 6 at a time, so a library of about 1,900 films takes about 5 minutes. Re-run it whenever they send a fresh export. Matched films are kept, and only ratings and order change.
 
 9. **Keep it fresh every week (optional).** A small Worker in `workers/weekly-sync` reads your friend's public diary feed once a week and adds what they've watched since, with their rating, review and watched date. Each diary entry is added once, and films already in the library are updated rather than duplicated.
    ```sh
@@ -109,7 +116,9 @@ You need Node 22.5 or newer, a free [Cloudflare](https://dash.cloudflare.com/sig
 
   [Open ChatGPT with this prompt filled in](https://chatgpt.com/?q=create%20a%20logo%20for%20%5Bname%5D%2B%20in%20the%20style%20of%20the%20disney%2B%20logo), then swap `[name]` for your friend's name. Ask for a transparent background, or remove the background yourself, so the logo sits cleanly on the dark page. A logo styled after a real brand is fine for a private site among friends; don't use it commercially.
 - **Link previews:** put a 1200×630 image at `site/img/og.jpg`, and a square icon at `site/img/icon.png`.
-- **Rows:** edit `ROWS` in `lib/friend/rows.js` to reorder them, or to add genres (`genre: "Western"`) and TMDB rails (`tmdb: { path, params }`).
+- **Rows:** edit `ROWS` in `lib/friend/rows.js` to reorder them, or to add genres (`genre: "Western"`) and TMDB rails (`tmdb: { path, params }`). Every row gets its own page at `/c/<row-name>`.
+- **Lists:** any list in the export's `lists/` folder can become a row. Add it to `lists` in `config.js`, and set `top10: true` for a numbered list.
+- **Make your own link:** the top bar links back to this repo. If you'd rather point people at your own fork, change the `mMake` link in `site/index.html`.
 
 ### Run it locally
 
@@ -132,6 +141,7 @@ lib/friend/               Letterboxd export and RSS parsing, TMDB matching, the 
 migrations/               the database schema (0001_init.sql, 0002_sync.sql)
 workers/weekly-sync/      the optional weekly sync Worker
 scripts/                  build.mjs (fills in config), import-letterboxd.mjs
+docs/screenshots/         the images in this README
 test/                     node:test suites (npm test)
 ```
 
@@ -141,6 +151,10 @@ test/                     node:test suites (npm test)
 - Use the data export rather than scraping Letterboxd pages. The live feed is read at most about once an hour.
 - Keep the TMDB attribution ("This product uses the TMDB API but is not endorsed or certified by TMDB"). TMDB's terms require it.
 - This project isn't affiliated with Letterboxd, TMDB, JustWatch or any streaming service. Don't use their logos as your own.
+
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

@@ -42,10 +42,10 @@ async function send(body) {
 }
 
 let matched = 0, kept = 0, missed = 0;
-for (let i = 0; i < films.length; i += 10) {
-  const r = await send({ films: films.slice(i, i + 10) });
+for (let i = 0; i < films.length; i += 6) {
+  const r = await send({ films: films.slice(i, i + 6) });
   matched += r.matched || 0; kept += r.kept || 0; missed += r.missed || 0;
-  process.stdout.write(`\rfilms: ${Math.min(i + 10, films.length)}/${films.length} · matched ${matched} · kept ${kept} · no match ${missed}`);
+  process.stdout.write(`\rfilms: ${Math.min(i + 6, films.length)}/${films.length} · matched ${matched} · kept ${kept} · no match ${missed}`);
 }
 console.log();
 for (let i = 0; i < reviews.length; i += 50) await send({ reviews: reviews.slice(i, i + 50) });
