@@ -9,6 +9,13 @@ const APP = (() => {
   }
   const voteUrl = (c) => `${location.origin}/v/?c=${c}`;
 
+  // Share a vote: the phone's share sheet where there is one, otherwise copy the link.
+  async function share(c, title) {
+    const url = voteUrl(c);
+    if (navigator.share) { try { await navigator.share({ title, text: `Vote on tonight's movie: ${title}`, url }); return "shared"; } catch (e) { if (e.name === "AbortError") return "cancelled"; } }
+    try { await navigator.clipboard.writeText(url); return "copied"; } catch { prompt("Copy this link:", url); return "shown"; }
+  }
+
   async function call(path, opts) {
     const r = await fetch("/api/" + path, { cache: "no-store", ...opts });
     const body = await r.json().catch(() => ({}));
@@ -63,5 +70,5 @@ const APP = (() => {
   const hostKey = (c) => store.get("app:host:" + c);
   const setHostKey = (c, k) => store.set("app:host:" + c, k);
 
-  return { esc, code, voteUrl, api, stars, friendBadge, runtime, meta, service, wide, art, drawQR, store, hostKey, setHostKey };
+  return { esc, code, voteUrl, share, api, stars, friendBadge, runtime, meta, service, wide, art, drawQR, store, hostKey, setHostKey };
 })();

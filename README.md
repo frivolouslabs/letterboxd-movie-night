@@ -12,7 +12,7 @@ It's a fun gift for the movie person in your life: their own "Friend+" service, 
 - **Every tile** shows the friend's stars when they've logged the movie, plus a quick-add **＋**.
 - **Details** show artwork, the title logo, cast, runtime, US rating, streaming service, the friend's rating and review, and "More like this".
 - **Search** covers any movie on TMDB. The friend's films come first.
-- **Voting:** pick 2 to 6 movies, then **Start the vote**. The TV screen shows a QR code and a live tally. Each phone casts one named vote. **Reveal tonight's pick** does a slow, cinematic reveal, and a tie is broken at random.
+- **Voting:** pick 2 to 6 movies, then **Start the vote**. The TV screen shows a QR code and a live tally, and **Share link** sends the vote by text, so people can vote from anywhere. Shared links preview with the vote's name and movies. Each phone casts one named vote. **Reveal tonight's pick** does a slow, cinematic reveal, and a tie is broken at random.
 - **How it works** and **About** pop-ups, link previews, and phone, laptop and TV layouts. The TV voting screen fits on one screen.
 
 ## How it works

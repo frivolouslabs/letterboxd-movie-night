@@ -26,7 +26,8 @@
 <div class="tv" id="app" hidden>
 <main class="wrap">
   <header class="top"><a class="brand" href="/">{{LOGO}}</a><h1 class="tag" id="voteTitle"></h1></header>
-  <p class="sub-line">Pick your movie and vote on what to watch · Code <b id="codeA"></b></p>
+  <div class="share-row"><p class="sub-line">Pick your movie and vote on what to watch · Code <b id="codeA"></b></p>
+    <button class="btn ghost share" id="share" type="button"><span class="ic">↗</span>Share link</button></div>
 
   <form id="cast" autocomplete="off" novalidate>
     <div class="step">Your name</div>
@@ -102,6 +103,11 @@
       + `<div class="trow total" id="tc-total"></div>`;
     $("app").hidden = false;
     APP.drawQR(APP.voteUrl(v.code));
+    $("share").onclick = async () => {
+      const r = await APP.share(v.code, v.title);
+      const b = $("share");
+      if (r === "copied") { b.innerHTML = '<span class="ic">✓</span>Link copied'; setTimeout(() => (b.innerHTML = '<span class="ic">↗</span>Share link'), 2200); }
+    };
     refresh(); $("hint").textContent = "";
     tally(); setInterval(tally, 3000);
   }

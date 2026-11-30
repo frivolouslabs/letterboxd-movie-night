@@ -458,3 +458,10 @@ header.top .wordmark { font-size: 30px; }
 .tile.t10 .qadd { right: 6px; bottom: auto; top: 6px; }
 @media (hover: none) { .qadd { opacity: 1; transform: none; width: 32px; height: 32px; font-size: 17px; } }
 .tile .picked, .tile.is-picked .picked { display: none; }
+
+/* Share link on the vote screen */
+.share-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.share-row .sub-line { margin: 0; }
+.btn.share { height: 40px; padding: 0 16px; font-size: 12px; letter-spacing: 1.4px; }
+@media (max-width: 640px) { .btn.share { width: 100%; height: 46px; margin-top: 4px; } }
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) { .share-row { margin-top: calc(.8 * var(--u)); } .btn.share { height: calc(4.8 * var(--u)); font-size: calc(1.4 * var(--u)); padding: 0 calc(2 * var(--u)); } }
