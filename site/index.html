@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#090b16">
+<title>{{APP_NAME}}</title>
+<meta name="description" content="Pick tonight's movie from {{FRIEND}}'s Letterboxd and vote together.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{APP_NAME}}">
+<meta property="og:title" content="{{APP_NAME}}">
+<meta property="og:description" content="Pick tonight's movie from {{FRIEND}}'s Letterboxd and vote together.">
+<meta property="og:url" content="{{SITE_URL}}/">
+<meta property="og:image" content="{{SITE_URL}}/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{APP_NAME}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{SITE_URL}}/img/og.jpg">
+<link rel="icon" href="/img/icon.png">
+<link rel="apple-touch-icon" href="/img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<nav class="nav" id="nav">
+  <a class="brand" href="/" aria-label="{{APP_NAME}} home">{{LOGO}}</a>
+  <div class="menu">
+    <a href="/" id="mHome" class="on"><span class="mi">⌂</span><span class="lbl">Home</span></a>
+    <button type="button" id="mSearch"><span class="mi">⌕</span><span class="lbl">Search</span></button>
+    <button type="button" id="mHow"><span class="mi"><span class="info-i" aria-hidden="true">i</span></span><span class="lbl">How it works</span></button>
+    <button type="button" id="mAbout"><span class="mi">✦</span><span class="lbl">About</span></button>
+    <button type="button" id="mPicks"><span class="mi">＋</span><span class="lbl">My Picks</span> <span class="picks-n" id="picksN" hidden></span></button>
+  </div>
+  <span class="right">{{TAGLINE}}</span>
+</nav>
+
+<main class="home" id="home">
+  <section class="hero" id="hero" aria-roledescription="carousel" aria-label="Featured">
+    <div class="slide on"><div class="skel" style="position:absolute;inset:0;aspect-ratio:auto;flex:none"></div></div>
+  </section>
+  <section class="collections" id="collections" aria-label="Collections"></section>
+  <div class="rows" id="rows"></div>
+  <p class="foot">{{FRIEND}}'s ratings and reviews from their <a href="https://letterboxd.com/{{LETTERBOXD_USER}}/" target="_blank" rel="noopener" style="text-decoration:underline">public Letterboxd profile</a>. Movie info and pictures from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming info by JustWatch.</p>
+</main>
+
+<main class="page" id="searchPage" hidden>
+  <div style="height:72px"></div>
+  <div class="searchbar"><input id="q" type="search" placeholder="Search any movie — {{FRIEND}}'s come first" autocomplete="off" enterkeyhint="search" aria-label="Search movies"></div>
+  <div id="results"></div>
+</main>
+
+<main class="page" id="collPage" hidden>
+  <div class="coll-head"><h1 id="collTitle"></h1><p id="collSub"></p></div>
+  <div class="grid" id="collGrid"></div>
+</main>
+
+<div class="tray" id="tray" aria-live="polite">
+  <div class="lbl">My Picks<small id="count"></small></div>
+  <div class="chosen" id="chosen"></div>
+  <input id="title" maxlength="40" placeholder="Movie Night" aria-label="Name your vote">
+  <button class="btn blue" id="start" type="button" disabled>Start the vote</button>
+</div>
+
+<section class="howto" id="about" hidden role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <div class="howcard about">
+    <button class="hclose" type="button" aria-label="Close">✕</button>
+    <div class="kick">About</div>
+    <h2 id="aboutTitle">How {{APP_NAME}} was built</h2>
+    <div class="flow" aria-hidden="true">
+      <span>{{FRIEND}}'s Letterboxd</span><i>→</i><span>Matched on TMDB</span><i>→</i><span>{{APP_NAME}} rows</span><i>→</i><span>Your vote</span>
+    </div>
+    <div class="about-steps">
+      <section><b>1. {{FRIEND}}'s taste, from their public profile</b>
+        <p>Everything about {{FRIEND}} comes from their public Letterboxd profile, <a href="https://letterboxd.com/{{LETTERBOXD_USER}}/" target="_blank" rel="noopener">letterboxd.com/{{LETTERBOXD_USER}}</a>: the films they've watched and their star ratings, their lists, their watchlist, and their diary.</p></section>
+      <section><b>2. Imported once, kept fresh</b>
+        <p>The library comes from Letterboxd's own data export (watched films, ratings, reviews, lists and watchlist), imported into a small database. The public diary RSS feed is checked about once an hour, which keeps <em>Recently Watched by {{FRIEND}}</em> up to date.</p></section>
+      <section><b>3. Matched to each movie</b>
+        <p>Each Letterboxd film is matched to its entry on TMDB (The Movie Database) by title and year, or by the exact ID the diary feed provides. That's where the artwork, title logos, cast, runtime, US rating and genres come from. Streaming info comes from JustWatch.</p></section>
+      <section><b>4. Rows, mixed like a streaming service</b>
+        <p>{{FRIEND}}'s rows (five-star films, recent watches, lists, watchlist, favorite genres, and "Because {{FRIEND}} loved…" recommendations) are mixed in with everyday rails like Top 10, Trending and New Releases. Wherever {{FRIEND}} has logged a movie, their stars show on it, even in search, where their films come first.</p></section>
+      <section><b>5. Voting</b>
+        <p>Pick 2 to 6 movies and the site makes a vote with a short code and a QR code. Each phone that scans it casts one named vote, the tally updates live, and the reveal picks the winner. A tie is broken at random.</p></section>
+    </div>
+    <p class="fine">{{BUILT_BY}}Ratings and reviews © their author, from Letterboxd. This product uses the TMDB API but is not endorsed or certified by TMDB. Not affiliated with Letterboxd, TMDB or any streaming service.</p>
+    <button class="btn light got" type="button">Close</button>
+  </div>
+</section>
+<section class="howto" id="how" hidden role="dialog" aria-modal="true" aria-labelledby="howTitle">
+  <div class="howcard">
+    <button class="hclose" type="button" aria-label="Close">✕</button>
+    <div class="kick">{{APP_NAME}}</div>
+    <h2 id="howTitle">How it works</h2>
+    <ol>
+      <li><b>Browse</b><span>Start with {{FRIEND}}'s picks, or search for any movie.</span></li>
+      <li><b>Pick 2 to 6</b><span>Choose <em>Add to vote</em> on anything worth watching.</span></li>
+      <li><b>Start the vote</b><span>Name it, press <em>Start the vote</em>, and put the screen on the TV.</span></li>
+      <li><b>Everyone votes</b><span>Scan the code with a phone, enter a name, choose a movie.</span></li>
+      <li><b>Reveal tonight's pick</b><span>Open the results and press <em>Reveal tonight's pick</em>.</span></li>
+    </ol>
+    <button class="btn light got" type="button">Got it</button>
+  </div>
+</section>
+<section class="detail" id="detail" hidden role="dialog" aria-modal="true" aria-label="Movie details"></section>
+
+<script src="/app.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = APP.esc;
+  const seen = new Map(), picks = new Map(), shown = new Set();
+  const MAX = 6;
+  const remember = (m) => (seen.set(m.id, m), m);
+
+  // ---------- Tiles ----------
+  const tile = (m) => `<button type="button" class="tile${picks.has(m.id) ? " is-picked" : ""}" data-id="${m.id}" aria-label="${esc(m.title)}">
+      ${APP.art(remember(m))}${APP.friendBadge(m)}<span class="round qadd${picks.has(m.id) ? " on" : ""}" data-toggle="${m.id}" role="button" aria-label="Add ${esc(m.title)} to vote">${picks.has(m.id) ? "✓" : "＋"}</span><span class="picked" aria-hidden="true">✓</span></button>`;
+  const numSVG = (n) => `<svg class="num" viewBox="0 0 100 140" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><text x="${n === 10 ? 104 : 98}" y="132" text-anchor="end"
+      font-family="Inter, sans-serif" font-weight="900" font-size="${n === 10 ? 120 : 150}" letter-spacing="${n === 10 ? -10 : 0}"
+      fill="#090b16" stroke="rgba(249,249,249,.55)" stroke-width="2.5" paint-order="stroke">${n}</text></svg>`;
+  const top10 = (m, i) => `<button type="button" class="tile t10${picks.has(m.id) ? " is-picked" : ""}" data-id="${m.id}" aria-label="Number ${i + 1}: ${esc(m.title)}">
+      ${numSVG(i + 1)}<span class="pst"><img src="${esc(remember(m).poster)}" alt="" loading="lazy">${APP.friendBadge(m)}<span class="round qadd${picks.has(m.id) ? " on" : ""}" data-toggle="${m.id}" role="button" aria-label="Add ${esc(m.title)} to vote">${picks.has(m.id) ? "✓" : "＋"}</span><span class="picked" aria-hidden="true">✓</span></span></button>`;
+
+  function rowHTML(row) {
+    const isTop = row.kind === "top10";
+    const list = isTop ? row.movies : row.movies.filter((m) => !shown.has(m.id));
+    if (list.length < 4) return "";
+    list.forEach((m) => shown.add(m.id));
+    return `<section class="row" ${row.key ? `id="row-${row.key}"` : ""}><h2>${esc(row.title)}</h2>
+      <div class="slider"><button type="button" class="handle prev" aria-label="Back" hidden>‹</button>
+        <div class="viewport"><div class="track">${list.map(isTop ? top10 : tile).join("")}</div></div>
+        <button type="button" class="handle next" aria-label="More">›</button></div></section>`;
+  }
+  function wireSlider(sec) {
+    const vp = sec.querySelector(".viewport"), tr = sec.querySelector(".track");
+    const prev = sec.querySelector(".prev"), next = sec.querySelector(".next");
+    let page = 0;
+    const step = () => vp.clientWidth + 20;
+    const pages = () => Math.max(1, Math.ceil((tr.scrollWidth - 1) / step()));
+    const go = (p) => {
+      page = Math.max(0, Math.min(p, pages() - 1));
+      tr.style.transform = `translateX(${-Math.min(page * step(), Math.max(0, tr.scrollWidth - vp.clientWidth))}px)`;
+      prev.hidden = page === 0; next.hidden = page >= pages() - 1;
+    };
+    prev.onclick = () => go(page - 1); next.onclick = () => go(page + 1);
+    go(0); addEventListener("resize", () => go(page));
+  }
+
+  // ---------- Hero carousel: your friend's latest and best, crossfading ----------
+  let slides = [], cur = 0, timer;
+  function buildHero(movies) {
+    slides = movies.filter((m) => m.backdrop).slice(0, 6);
+    if (!slides.length) return;
+    slides.forEach(remember);
+    $("hero").innerHTML = slides.map((m, i) => `<div class="slide${i ? "" : " on"}" data-i="${i}">
+        <img src="${esc(m.backdrop)}" alt="">
+        <div class="info">
+          <div class="kick">${m.friend?.rating >= 5 ? "{{FRIEND}}'s five stars" : m.friend?.review ? "{{FRIEND}} just watched" : "Featured"}</div>
+          ${m.logo ? `<img class="tlogo" src="${esc(m.logo)}" alt="${esc(m.title)}">` : `<h1 class="ttext">${esc(m.title)}</h1>`}
+          <div class="meta">${APP.meta(m)} ${APP.friendBadge(m)}</div>
+          ${m.friend?.review ? `<p class="quote">${esc(m.friend.review.split("\n")[0])}</p>` : `<p class="quote" style="display:none"></p>`}
+          <div class="acts"><button class="btn light" type="button" data-toggle="${m.id}">${picks.has(m.id) ? "✓ In my picks" : "＋ Add to vote"}</button>
+            <button class="btn ghost" type="button" data-info="${m.id}">Details</button></div>
+        </div></div>`).join("") +
+      `<button class="arrow prev" type="button" aria-label="Previous">‹</button><button class="arrow next" type="button" aria-label="Next">›</button>
+       <div class="dots">${slides.map((_, i) => `<button type="button" aria-label="Slide ${i + 1}" data-dot="${i}" class="${i ? "" : "on"}"></button>`).join("")}</div>`;
+    $("hero").querySelector(".prev").onclick = () => show(cur - 1, -1);
+    $("hero").querySelector(".next").onclick = () => show(cur + 1, 1);
+    $("hero").querySelectorAll("[data-dot]").forEach((d) => (d.onclick = () => show(Number(d.dataset.dot))));
+    swipe($("hero"));
+    $("hero").addEventListener("mouseenter", () => clearInterval(timer));
+    $("hero").addEventListener("mouseleave", auto);
+    auto();
+  }
+  function show(i, dir = i > cur ? 1 : -1) {
+    cur = (i + slides.length) % slides.length;
+    $("hero").querySelectorAll(".slide").forEach((s, k) => {
+      s.classList.toggle("on", k === cur);
+      s.classList.remove("in-l", "in-r");
+      if (k === cur) { void s.offsetWidth; s.classList.add(dir > 0 ? "in-r" : "in-l"); }
+    });
+    $("hero").querySelectorAll("[data-dot]").forEach((d, k) => d.classList.toggle("on", k === cur));
+  }
+  // Swipe, drag or two-finger scroll through the banner, like the rows.
+  let swiped = false;
+  function swipe(el) {
+    let x0 = null, y0 = 0, wheelLock = 0;
+    el.addEventListener("pointerdown", (e) => { if (e.button) return; x0 = e.clientX; y0 = e.clientY; swiped = false; });
+    el.addEventListener("pointerup", (e) => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { swiped = true; show(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); auto(); }
+    });
+    el.addEventListener("pointercancel", () => (x0 = null));
+    el.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaX) < 25 || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      if (Date.now() < wheelLock) return;
+      wheelLock = Date.now() + 700;
+      show(cur + (e.deltaX > 0 ? 1 : -1), e.deltaX > 0 ? 1 : -1); auto();
+    }, { passive: false });
+    // A swipe shouldn't also count as a click on the slide's buttons.
+    el.addEventListener("click", (e) => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
+    el.addEventListener("dragstart", (e) => e.preventDefault());
+  }
+  addEventListener("keydown", (e) => {
+    if (!$("detail").hidden || !$("how").hidden || !$("about").hidden || $("home").hidden || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+    if (e.key === "ArrowRight") show(cur + 1, 1); else if (e.key === "ArrowLeft") show(cur - 1, -1);
+  });
+  function auto() { clearInterval(timer); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(() => show(cur + 1, 1), 8000); }
+
+  // ---------- Collections (the brand-tile row) ----------
+  // Collection tiles use the row titles from the server (built from config.js).
+  let collections = [];
+  function buildCollections(list) {
+    collections = list.filter((c) => c.count >= 4);
+    $("collections").style.setProperty("--n", Math.min(5, collections.length));
+    $("collections").innerHTML = collections.slice(0, 5).map((c) => `<button type="button" class="coll" data-coll="${c.row}">
+      <img alt="" id="cimg-${c.key}" hidden><span><small>{{APP_NAME}}</small><b>${esc(c.title)}</b></span></button>`).join("");
+  }
+  function collArt(key, movies) {
+    const img = document.getElementById("cimg-" + key);
+    const m = movies.find((x) => x.backdrop);
+    if (img && m) { img.src = APP.wide(m); img.hidden = false; }
+  }
+  async function openCollection(row) {
+    view("coll");
+    $("collTitle").textContent = "…"; $("collSub").textContent = "";
+    $("collGrid").innerHTML = '<div class="skel" style="flex:none"></div>'.repeat(10);
+    try {
+      const d = await APP.api.row(row, 60);
+      $("collTitle").textContent = d.row.title;
+      $("collSub").textContent = `${d.row.movies.length} movies`;
+      $("collGrid").innerHTML = d.row.movies.map(tile).join("") || `<p class="empty" style="grid-column:1/-1;padding:0">Nothing here yet.</p>`;
+    } catch { $("collGrid").innerHTML = `<p class="empty" style="grid-column:1/-1;padding:0">Couldn't load this. Try again in a minute.</p>`; }
+  }
+
+  // ---------- Views ----------
+  function view(v) {
+    $("home").hidden = v !== "home"; $("searchPage").hidden = v !== "search"; $("collPage").hidden = v !== "coll";
+    $("mHome").classList.toggle("on", v === "home"); $("mSearch").classList.toggle("on", v === "search");
+    $("nav").classList.toggle("solid", v !== "home" || scrollY > 20);
+    scrollTo(0, 0);
+    if (v === "search") setTimeout(() => $("q").focus(), 50);
+  }
+  $("mSearch").onclick = () => view("search");
+  $("mHome").onclick = (e) => { e.preventDefault(); view("home"); };
+  $("mPicks").onclick = () => { if (picks.size) $("title").focus(); else view("home"); };
+
+  // ---------- Picks ----------
+  function toggle(id) {
+    const m = seen.get(id); if (!m) return;
+    if (picks.has(id)) picks.delete(id);
+    else if (picks.size >= MAX) { $("count").textContent = "Six is the most"; return; }
+    else picks.set(id, m);
+    const on = picks.has(id);
+    document.querySelectorAll(`.tile[data-id="${id}"]`).forEach((t) => t.classList.toggle("is-picked", on));
+    document.querySelectorAll(`[data-toggle="${id}"]`).forEach((b) => {
+      if (b.classList.contains("round")) { b.classList.toggle("on", on); b.textContent = on ? "✓" : "＋"; }
+      else b.textContent = on ? "✓ In my picks" : "＋ Add to vote";
+    });
+    tray();
+  }
+  function tray() {
+    const n = picks.size;
+    $("tray").classList.toggle("on", n > 0);
+    $("picksN").hidden = !n; $("picksN").textContent = n;
+    $("chosen").innerHTML = [...picks.values()].map((m) => `<button type="button" data-unpick="${m.id}" aria-label="Remove ${esc(m.title)}"><img src="${esc(APP.wide(m))}" alt=""></button>`).join("");
+    $("count").textContent = n < 2 ? "Pick at least 2" : `${n} of 6`;
+    $("start").disabled = n < 2;
+  }
+  $("start").addEventListener("click", async () => {
+    $("start").disabled = true; $("start").textContent = "Starting…";
+    try {
+      const { code, hostKey } = await APP.api.createVote($("title").value.trim() || "Movie Night", [...picks.keys()]);
+      APP.setHostKey(code, hostKey);
+      location.href = `/v/?c=${code}`;
+    } catch (err) {
+      $("count").textContent = "Couldn't start it. Try again.";
+      $("start").textContent = "Start the vote"; $("start").disabled = false;
+    }
+  });
+
+  // ---------- Details ----------
+  function openDetail(id) {
+    const m = seen.get(id); if (!m) return;
+    const on = picks.has(id), d = $("detail");
+    const take = m.friend ? `<div class="take"><div class="who">{{FRIEND}}'s take ${m.friend.rating ? `<b>${APP.stars(m.friend.rating)}</b>` : m.friend.seen ? "· seen it" : "· on his watchlist"}${m.friend.liked ? ' <span style="color:#ff6b8b">♥</span>' : ""}</div>
+        ${m.friend.review ? `<p>${esc(m.friend.review)}</p>` : ""}</div>` : "";
+    d.innerHTML = `<div class="dbg" style="background-image:url('${esc(m.backdrop || m.poster)}')"></div>
+      <button class="dclose" type="button">‹ Back</button>
+      <div class="dwrap"><div class="dmain">
+        ${m.logo ? `<img class="tl" src="${esc(m.logo)}" alt="${esc(m.title)}">` : `<h2 class="tt">${esc(m.title)}</h2>`}
+        <div class="meta">${APP.meta(m)}${m.service ? '<span class="sep">•</span>' + APP.service(m) : ""}</div>
+        <div class="acts"><button class="btn light" type="button" data-toggle="${m.id}">${on ? "✓ In my picks" : "＋ Add to vote"}</button></div>
+        ${take}
+        <p class="ov">${esc(m.overview || "")}</p>
+        ${m.cast?.length ? `<div class="cast">Starring <b>${m.cast.map(esc).join(", ")}</b></div>` : ""}
+      </div>
+      <div class="dmore"><h3>More like this</h3><div class="grid" id="more">${'<div class="skel" style="flex:none"></div>'.repeat(5)}</div></div></div>`;
+    d.hidden = false; d.scrollTop = 0; document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => d.classList.add("on"));
+    APP.api.similar(id).then(({ movies }) => { if (!d.hidden) $("more").innerHTML = movies.map(tile).join("") || ""; }).catch(() => ($("more").innerHTML = ""));
+  }
+  function closeDetail() { const d = $("detail"); d.classList.remove("on"); document.body.style.overflow = ""; setTimeout(() => (d.hidden = true), 400); }
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("detail").hidden) closeDetail(); });
+
+  document.addEventListener("click", (e) => {
+    const tg = e.target.closest("[data-toggle]"); if (tg) return toggle(tg.dataset.toggle);
+    const un = e.target.closest("[data-unpick]"); if (un) return toggle(un.dataset.unpick);
+    if (e.target.closest(".dclose")) return closeDetail();
+    const inf = e.target.closest("[data-info]"); if (inf) return openDetail(inf.dataset.info);
+    const co = e.target.closest("[data-coll]"); if (co) return openCollection(Number(co.dataset.coll));
+    const t = e.target.closest(".tile"); if (t) return openDetail(t.dataset.id);
+  });
+
+  // ---------- Rows load as you scroll ----------
+  let nextRow = 0, total = Infinity, loading = false, heroBits = [];
+  const sentinel = document.createElement("div");
+  sentinel.className = "skel-row"; sentinel.innerHTML = '<div class="skel"></div>'.repeat(6);
+  $("rows").append(sentinel);
+  async function loadRows(n) {
+    if (loading || nextRow >= total) return;
+    loading = true;
+    for (let k = 0; k < n && nextRow < total; k++) {
+      const i = nextRow++;
+      try {
+        const d = await APP.api.row(i);
+        total = d.total ?? total;
+        if (i === 0) buildCollections(d.collections || []);
+        if (!d.row) continue;
+        if (d.row.key) collArt(d.row.key, d.row.movies);
+        if (d.row.key === "recent" || d.row.key === "five") {
+          heroBits.push(...d.row.movies.filter((m) => m.friend?.rating >= 4).slice(0, 3));
+          if (d.row.key === "five" || heroBits.length >= 6) buildHero([...new Map(heroBits.map((m) => [m.id, m])).values()]);
+        }
+        const html = rowHTML(d.row);
+        if (!html) continue;
+        sentinel.insertAdjacentHTML("beforebegin", html);
+        wireSlider(sentinel.previousElementSibling);
+      } catch {}
+    }
+    loading = false;
+    if (nextRow >= total) sentinel.remove();
+    else if (sentinel.getBoundingClientRect().top < innerHeight + 700) loadRows(2);
+  }
+  new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) loadRows(2); }, { rootMargin: "700px" }).observe(sentinel);
+  loadRows(3);
+
+  // ---------- Search: your friend's films first, then everything ----------
+  let st, ask = 0;
+  $("q").addEventListener("input", () => {
+    clearTimeout(st);
+    const q = $("q").value.trim();
+    if (q.length < 2) { $("results").innerHTML = ""; return; }
+    st = setTimeout(async () => {
+      const mine = ++ask;
+      $("results").innerHTML = `<div class="grid">${'<div class="skel" style="flex:none"></div>'.repeat(5)}</div>`;
+      try {
+        const d = await APP.api.search(q);
+        if (mine !== ask) return;
+        const sec = (title, sub, list) => list.length ? `<h3>${title}<small>${sub}</small></h3><div class="grid">${list.map(tile).join("")}</div>` : "";
+        $("results").innerHTML = sec("From {{FRIEND}}'s Letterboxd", `${d.mine.length} found`, d.mine) + sec("All movies", "", d.movies)
+          || `<p class="empty" style="padding-top:24px">No movies found for “${esc(q)}”.</p>`;
+      } catch { if (mine === ask) $("results").innerHTML = `<p class="empty" style="padding-top:24px">Search is having a moment. Try again.</p>`; }
+    }, 320);
+  });
+
+  // ---------- How it works ----------
+  function openHow() { const h = $("how"); h.hidden = false; document.body.style.overflow = "hidden"; requestAnimationFrame(() => h.classList.add("on")); }
+  function closeHow() { const h = $("how"); h.classList.remove("on"); document.body.style.overflow = ""; setTimeout(() => (h.hidden = true), 350); }
+  $("mHow").onclick = openHow;
+  $("how").addEventListener("click", (e) => { if (e.target === $("how") || e.target.closest(".hclose, .got")) closeHow(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("how").hidden) closeHow(); });
+
+  // ---------- About ----------
+  function openAbout() { const h = $("about"); h.hidden = false; document.body.style.overflow = "hidden"; requestAnimationFrame(() => h.classList.add("on")); }
+  function closeAbout() { const h = $("about"); h.classList.remove("on"); document.body.style.overflow = ""; setTimeout(() => (h.hidden = true), 350); }
+  $("mAbout").onclick = openAbout;
+  $("about").addEventListener("click", (e) => { if (e.target === $("about") || e.target.closest(".hclose, .got")) closeAbout(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("about").hidden) closeAbout(); });
+
+  addEventListener("scroll", () => $("nav").classList.toggle("solid", scrollY > 20 || $("home").hidden), { passive: true });
+</script>
+</body>
+</html>

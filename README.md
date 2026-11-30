@@ -1,0 +1,113 @@
+# Letterboxd Movie Night
+
+A streaming-service-style movie night built around a friend's taste on [Letterboxd](https://letterboxd.com).
+
+Everyone browses rows of movies: the friend's five-star films, recent watches, lists and watchlist, mixed with Top 10, Trending and genre rows. The host picks 2 to 6 movies and starts a vote. Everyone scans a QR code on the TV, votes from their phone, and the site reveals tonight's pick.
+
+It's a fun gift for the movie person in your life: their own "Friend+" service, with their stars and reviews on every movie they've logged.
+
+## What it does
+
+- **Home page:** a swipeable banner of the friend's recent favorites with their review, collection tiles, and about 20 rows. Rows like *Alex's Five-Star Films*, *Recently Watched by Alex*, *Because Alex Loved…* and *Alex's Favorite Thrillers* are mixed with *Top 10 Movies in the U.S. Today*, *Trending This Week*, *New Releases* and genre rows.
+- **Every tile** shows the friend's stars when they've logged the movie, plus a quick-add **＋**.
+- **Details** show artwork, the title logo, cast, runtime, US rating, streaming service, the friend's rating and review, and "More like this".
+- **Search** covers any movie on TMDB. The friend's films come first.
+- **Voting:** pick 2 to 6 movies, then **Start the vote**. The TV screen shows a QR code and a live tally. Each phone casts one named vote. **Reveal tonight's pick** does a slow, cinematic reveal, and a tie is broken at random.
+- **How it works** and **About** pop-ups, link previews, and phone, laptop and TV layouts. The TV voting screen fits on one screen.
+
+## How it works
+
+```
+Letterboxd data export ──► scripts/import-letterboxd.mjs ──► /api/admin/import ──► D1 (films, lists, reviews)
+                                                                   │
+                                                          matched on TMDB (title + year)
+Letterboxd public RSS (hourly) ──► "Recently watched" row          │
+TMDB (trending, discover, search) ──► general rows ────────────────┴──► /api/rows ──► the home page
+Votes and ballots ──► D1 (votes, ballots) ──► /api/votes, /api/tickets ──► vote and results screens
+```
+
+- **Hosting:** a static site in `site/` plus Cloudflare Pages Functions in `functions/api/`, with Cloudflare D1 (SQLite) for storage. There's no framework and no build tooling beyond a small placeholder-filling script.
+- **The friend's library** comes from Letterboxd's official **data export**, not from scraping their pages. Only the public diary RSS feed is read live, cached for an hour.
+- **Movie data** comes from [TMDB](https://www.themoviedb.org/). The TMDB token stays on the server; browsers never see it. Streaming info is from JustWatch, via TMDB.
+
+## Set it up
+
+You need Node 22.5 or newer, a free [Cloudflare](https://dash.cloudflare.com/sign-up) account, a free [TMDB](https://www.themoviedb.org/signup) account, and your friend's OK to use their Letterboxd data.
+
+1. **Get the code**
+   ```sh
+   git clone https://github.com/frivolouslabs/letterboxd-movie-night.git
+   cd letterboxd-movie-night
+   npm install
+   ```
+
+2. **Make it yours.** Edit `config.js`: the app name (for example "Alex+"), your friend's name, their Letterboxd username, your site URL, and which of their lists become rows.
+
+3. **Get a TMDB token.** On TMDB go to Settings → API, request a developer key (personal use is fine), and copy the **API Read Access Token** (the long one).
+
+4. **Create the database**
+   ```sh
+   npx wrangler login
+   npx wrangler d1 create movie-night        # copy the database_id it prints into wrangler.toml
+   npm run db:init
+   ```
+
+5. **Create the Pages project.** In the Cloudflare dashboard go to **Workers & Pages → Create → Pages → Direct upload**, and name the project `movie-night` (the same as `name` in `wrangler.toml`).
+
+6. **Add the secrets**
+   ```sh
+   npx wrangler pages secret put TMDB_TOKEN --project-name movie-night
+   npx wrangler pages secret put ADMIN_KEY  --project-name movie-night   # any long random string; keep it
+   ```
+
+7. **Deploy**
+   ```sh
+   npm run deploy
+   ```
+   The site is now at `https://movie-night.pages.dev`. To use your own domain, add it under the project's **Custom domains** tab and set `siteUrl` in `config.js`.
+
+8. **Import your friend's Letterboxd.** Your friend goes to Settings → Data → **Export your data** on letterboxd.com and sends you the ZIP.
+   ```sh
+   unzip letterboxd-*.zip -d letterboxd-export
+   ADMIN_KEY=your-admin-key npm run import -- letterboxd-export
+   ```
+   Each film is matched on TMDB, 10 at a time, so a library of about 1,500 films takes a few minutes. Re-run it whenever they send a fresh export. Matched films are kept, and only ratings and order change.
+
+### Optional
+
+- **Logo:** put a transparent PNG at `site/img/logo.png`. Without one, a text wordmark of `appName` is used.
+- **Link previews:** put a 1200×630 image at `site/img/og.jpg`, and a square icon at `site/img/icon.png`.
+- **Rows:** edit `ROWS` in `lib/friend/rows.js` to reorder them, or to add genres (`genre: "Western"`) and TMDB rails (`tmdb: { path, params }`).
+
+### Run it locally
+
+```sh
+cp .dev.vars.example .dev.vars      # fill in TMDB_TOKEN and ADMIN_KEY
+npx wrangler d1 execute movie-night --local --file migrations/0001_init.sql
+npm run dev                         # http://localhost:8788
+ADMIN_KEY=... npm run import -- letterboxd-export --site http://localhost:8788
+```
+
+## Project layout
+
+```
+config.js                 your names, username, lists, site URL
+site/                     the pages: home (index.html), vote screen (v/), results (winner/), app.js, app.css
+functions/api/            Pages Functions: rows, search, similar, votes, tickets, admin/import
+lib/core/                 TMDB client, vote codes, votes and ballots
+lib/friend/               Letterboxd export and RSS parsing, TMDB matching, the D1 library, row definitions
+migrations/0001_init.sql  the database schema
+scripts/                  build.mjs (fills in config), import-letterboxd.mjs
+test/                     node:test suites (npm test)
+```
+
+## Be a good guest
+
+- Ask your friend first. The site shows their ratings and reviews to anyone who has the link. Pages are sent with `noindex`, so search engines skip them.
+- Use the data export rather than scraping Letterboxd pages. The live feed is read at most about once an hour.
+- Keep the TMDB attribution ("This product uses the TMDB API but is not endorsed or certified by TMDB"). TMDB's terms require it.
+- This project isn't affiliated with Letterboxd, TMDB, JustWatch or any streaming service. Don't use their logos as your own.
+
+## License
+
+[MIT](LICENSE)

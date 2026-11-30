@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `npm run dev` (never commit .dev.vars).
+TMDB_TOKEN=your-tmdb-api-read-access-token
+ADMIN_KEY=any-long-random-string

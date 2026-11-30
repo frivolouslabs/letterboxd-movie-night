@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#090b16">
+<title>{{APP_NAME}} · Vote</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{APP_NAME}}">
+<meta property="og:title" content="Vote on tonight's movie · {{APP_NAME}}">
+<meta property="og:description" content="Pick your movie and vote from your phone.">
+<meta property="og:image" content="{{SITE_URL}}/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{SITE_URL}}/img/og.jpg">
+<link rel="icon" href="/img/icon.png">
+<link rel="apple-touch-icon" href="/img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="fit">
+<div class="tv" id="app" hidden>
+<main class="wrap">
+  <header class="top"><a class="brand" href="/">{{LOGO}}</a><h1 class="tag" id="voteTitle"></h1></header>
+  <p class="sub-line">Pick your movie and vote on what to watch · Code <b id="codeA"></b></p>
+
+  <form id="cast" autocomplete="off" novalidate>
+    <div class="step">Your name</div>
+    <input class="name" id="name" maxlength="30" placeholder="Type your name" autocapitalize="words" enterkeyhint="done">
+    <div class="step">Your pick</div>
+    <div class="choices" id="choices" role="group" aria-label="Pick a movie"></div>
+    <button class="agree" id="agree" type="submit" disabled>Cast my vote</button>
+    <div class="hint" id="hint" aria-live="polite"></div>
+  </form>
+  <a class="link" id="seeVotes">See the results</a>
+</main>
+<div class="side">
+  <aside class="qr-card" aria-hidden="true">
+    <div class="qr-title">Scan to vote</div>
+    <div class="qr" data-qr></div>
+    <div class="qr-sub">Vote from your phone</div>
+    <div class="qr-url">Code <b id="codeB"></b></div>
+  </aside>
+  <a class="tally-card" id="tallyCard">
+    <div class="tally-title">Votes so far</div>
+    <div id="tally"></div>
+    <div class="tally-go">See results</div>
+  </a>
+</div>
+</div>
+
+<section class="lost" id="lost" hidden>
+  <h1>We can't find that vote</h1>
+  <p>Check the code, or start a new one.</p>
+  <a class="btn blue" href="/">Start a vote</a>
+</section>
+
+<section class="voted" id="voted" aria-live="assertive">
+  <div class="vcard" id="vcard"></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="/app.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = APP.esc;
+  const code = APP.code();
+  let vote = null, pick = null;
+
+  function refresh() {
+    $("agree").disabled = !($("name").value.trim() && pick);
+    $("hint").textContent = !$("name").value.trim() ? "Type your name" : !pick ? "Choose a movie" : "";
+  }
+  async function tally() {
+    try {
+      const d = await APP.api.tally(code);
+      for (const m of vote.movies) $("tc-" + m.id).textContent = d.counts[m.id] || 0;
+      $("tc-total").innerHTML = `<span>Total votes</span><b style="margin-left:auto">${d.total}</b>`;
+    } catch {}
+  }
+  function start(v) {
+    vote = v;
+    document.title = `{{APP_NAME}} · ${v.title}`;
+    $("voteTitle").textContent = v.title;
+    $("codeA").textContent = $("codeB").textContent = v.code;
+    $("seeVotes").href = $("tallyCard").href = `/winner/?c=${v.code}`;
+    const n = v.movies.length, cols = n <= 3 ? n : n === 4 ? 2 : 3;
+    $("choices").style.setProperty("--tvcols", cols);
+    $("choices").style.setProperty("--tvrows", Math.ceil(n / cols));
+    $("choices").style.setProperty("--cols", n === 3 ? 1 : 2);
+    $("choices").innerHTML = v.movies.map((m) => `
+      <button type="button" class="choice" data-id="${m.id}" aria-pressed="false" aria-label="${esc(m.title)}">
+        <span class="art">${APP.art(m)}${APP.friendBadge(m)}</span>
+        <span class="cname">${esc(m.title)}</span>
+        <span class="cmeta">${APP.meta(m, { genres: false })}</span>
+      </button>`).join("");
+    $("tally").innerHTML = v.movies.map((m) => `<div class="trow"><img src="${esc(APP.wide(m))}" alt=""><span class="tname">${esc(m.title)}</span><b id="tc-${m.id}">0</b></div>`).join("")
+      + `<div class="trow total" id="tc-total"></div>`;
+    $("app").hidden = false;
+    APP.drawQR(APP.voteUrl(v.code));
+    refresh(); $("hint").textContent = "";
+    tally(); setInterval(tally, 3000);
+  }
+  $("choices").addEventListener("click", (e) => {
+    const b = e.target.closest(".choice"); if (!b) return;
+    pick = b.dataset.id;
+    document.querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    $("name").blur(); refresh();
+  });
+  $("name").addEventListener("input", refresh);
+  $("cast").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if ($("agree").disabled) return;
+    $("agree").disabled = true; $("hint").textContent = "Sending…";
+    try {
+      const t = await APP.api.cast(code, $("name").value.trim(), pick);
+      const m = vote.movies.find((x) => x.id === t.movie);
+      $("vcard").innerHTML = `<div class="art">${APP.art(m)}</div><div class="kick">Vote ${String(t.id).padStart(2, "0")}</div>
+        <h1>Your vote is in</h1><p>${esc(t.name)}, you picked <b>${esc(m.title)}</b>.</p>
+        <div class="acts"><a class="btn light" href="/winner/?c=${vote.code}">See results</a><button class="btn ghost" type="button" id="next">Next person</button></div>`;
+      $("voted").classList.add("on");
+      $("next").onclick = () => {
+        $("voted").classList.remove("on");
+        $("name").value = ""; pick = null;
+        document.querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", "false"));
+        refresh();
+      };
+      $("hint").textContent = ""; tally();
+    } catch { $("hint").textContent = "That didn't go through. Try again."; $("agree").disabled = false; }
+  });
+  if (!code) location.replace("/");
+  else APP.api.vote(code).then(start).catch(() => { document.body.classList.remove("fit"); $("lost").hidden = false; });
+</script>
+</body>
+</html>

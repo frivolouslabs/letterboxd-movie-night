@@ -1,0 +1,110 @@
+import { test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import * as votes from "../functions/api/votes.js";
+import * as tickets from "../functions/api/tickets.js";
+import * as importer from "../functions/api/admin/import.js";
+import * as search from "../functions/api/search.js";
+import { row, ROWS } from "../lib/friend/rows.js";
+import { matchFilm } from "../lib/friend/match.js";
+import { newCode, normCode } from "../lib/core/codes.js";
+
+// A D1-shaped wrapper over in-memory SQLite with the real schema.
+function fakeD1() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    run: async () => db.prepare(sql).run(...args),
+  });
+  return { prepare: (sql) => stmt(sql) };
+}
+
+// A tiny fake TMDB: ids 1–99 are "Movie N"; "Heat" is 949; "Nothing" finds nothing.
+const MOVIE = (id) => ({
+  id, title: id === 949 ? "Heat" : "Movie " + id, release_date: id === 949 ? "1995-12-15" : "2001-01-01",
+  poster_path: "/p.jpg", backdrop_path: "/b.jpg", overview: "", genres: [{ name: id % 2 ? "Thriller" : "Comedy" }],
+  release_dates: { results: [{ iso_3166_1: "US", release_dates: [{ certification: "R", type: 3 }] }] },
+  "watch/providers": { results: {} }, images: { logos: [] }, credits: { cast: [] },
+});
+let env;
+beforeEach(() => {
+  env = { DB: fakeD1(), TMDB_TOKEN: "t", ADMIN_KEY: "sekret" };
+  globalThis.fetch = async (url) => {
+    const u = new URL(url);
+    if (u.pathname.endsWith("/search/movie")) {
+      const q = u.searchParams.get("query");
+      if (q === "Nothing") return Response.json({ results: [] });
+      if (q === "Heat") return Response.json({ results: [{ id: 949, title: "Heat", release_date: "1995-12-15" }] });
+      return Response.json({ results: [{ id: 7, title: q, release_date: "2001-01-01" }] });
+    }
+    return Response.json(MOVIE(Number(u.pathname.split("/").pop())));
+  };
+});
+const post = (url, body, headers = {}) => new Request("https://x" + url, { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json", ...headers } });
+const get = (url) => new Request("https://x" + url);
+const importIt = (body, key = "sekret") => importer.onRequestPost({ request: post("/api/admin/import", body, { "x-admin-key": key }), env });
+
+test("vote codes are 5 unambiguous characters", () => {
+  for (let i = 0; i < 100; i++) assert.match(newCode(), /^[A-HJ-NP-Z2-9]{5}$/);
+  assert.equal(normCode(" kq7mz "), "KQ7MZ");
+  assert.equal(normCode("A0C"), null);
+});
+
+test("a vote needs 2 to 6 different movies, and anyone can cast a named ballot", async () => {
+  const make = (ids) => votes.onRequestPost({ request: post("/api/votes", { title: "Friday", ids }), env });
+  assert.equal((await make(["1"])).status, 400);
+  assert.equal((await make(["1", "1"])).status, 400);
+  assert.equal((await make(["1", "2", "3", "4", "5", "6", "7"])).status, 400);
+  const { code, hostKey } = await (await make(["1", "2"])).json();
+  assert.match(hostKey, /^[0-9a-f]{32}$/);
+  const v = await (await votes.onRequestGet({ request: get("/api/votes?c=" + code.toLowerCase()), env })).json();
+  assert.equal(v.title, "Friday");
+  assert.equal(v.hostKey, undefined);
+  const cast = (movie, name = "Sam") => tickets.onRequestPost({ request: post("/api/tickets", { show: code, name, movie }), env });
+  assert.equal((await cast("3")).status, 400);
+  assert.equal((await cast("1")).status, 201);
+  assert.equal((await (await cast("2", "Kim")).json()).ticket.id, 2);
+  const t = await (await tickets.onRequestGet({ request: get("/api/tickets?show=" + code), env })).json();
+  assert.deepEqual([t.counts, t.total], [{ 1: 1, 2: 1 }, 2]);
+});
+
+test("the importer needs the admin key", async () => {
+  assert.equal((await importIt({ films: [] }, "nope")).status, 403);
+  assert.equal((await importIt({ films: [] }, "")).status, 403);
+});
+
+test("importing matches films, skips misses, and feeds the friend's rows", async () => {
+  const d = await (await importIt({
+    films: [
+      { key: "heat", title: "Heat", year: 1995, rating: 5, ord: 0 },
+      { key: "m3", title: "Movie 3", year: 2001, rating: 4.5, ord: 1 },
+      { key: "nothing", title: "Nothing", year: 2010, rating: 5, ord: 2 },
+    ],
+    lists: { watchlist: ["m3"] },
+    reviews: [{ key: "heat", review: "Perfect.", watched: "2026-01-02", rating: 5 }],
+  })).json();
+  assert.deepEqual([d.matched, d.missed, d.library], [2, 1, 2]);
+  const five = await row(env, ROWS.findIndex((r) => r.key === "five"));
+  assert.match(five.title, /Five-Star/);
+  assert.deepEqual(five.movies.map((m) => [m.title, m.friend.rating, m.friend.review]), [["Heat", 5, "Perfect."]]);
+  const watch = await row(env, ROWS.findIndex((r) => r.key === "watchlist"));
+  assert.deepEqual(watch.movies.map((m) => m.id), ["7"]);
+  const again = await (await importIt({ films: [{ key: "heat", title: "Heat", year: 1995, rating: 4, ord: 0 }] })).json();
+  assert.equal(again.kept, 1);
+});
+
+test("search puts the friend's films first, with their stars", async () => {
+  await importIt({ films: [{ key: "heat", title: "Heat", year: 1995, rating: 5, ord: 0 }] });
+  const d = await (await search.onRequestGet({ request: get("/api/search?q=Heat"), env })).json();
+  assert.equal(d.mine[0].title, "Heat");
+  assert.equal(d.mine[0].friend.rating, 5);
+  assert.ok(!d.movies.some((m) => m.id === "949"));
+});
+
+test("matchFilm returns null when TMDB has nothing", async () => {
+  assert.equal(await matchFilm(env, { title: "Nothing", year: 2010 }), null);
+});

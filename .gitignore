@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+letterboxd-export/
+*.zip
+.DS_Store

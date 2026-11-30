@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#090b16">
+<title>{{APP_NAME}} · Results</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{APP_NAME}}">
+<meta property="og:title" content="Tonight's votes · {{APP_NAME}}">
+<meta property="og:description" content="See what's winning and reveal tonight's pick.">
+<meta property="og:image" content="{{SITE_URL}}/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{SITE_URL}}/img/og.jpg">
+<link rel="icon" href="/img/icon.png">
+<link rel="apple-touch-icon" href="/img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="fit">
+<div class="tv" id="app" hidden>
+<main class="wrap">
+  <header class="top"><a class="brand" href="/">{{LOGO}}</a><h1 class="tag" id="voteTitle"></h1></header>
+  <p class="sub-line">The votes so far · Code <b id="codeA"></b></p>
+  <div class="stats" id="stats"></div>
+  <div class="bars" id="bars"></div>
+  <div class="guests" id="guests"></div>
+  <div class="err" id="err" aria-live="polite"></div>
+  <button class="agree reveal" id="reveal" type="button">Reveal tonight's pick</button>
+  <a class="link" id="back">Vote</a>
+</main>
+<div class="side">
+  <aside class="qr-card" aria-hidden="true">
+    <div class="qr-title">Scan to vote</div>
+    <div class="qr" data-qr></div>
+    <div class="qr-sub">Vote from your phone</div>
+    <div class="qr-url">Code <b id="codeB"></b></div>
+  </aside>
+</div>
+</div>
+
+<section class="lost" id="lost" hidden>
+  <h1>We can't find that vote</h1>
+  <p>Check the code, or start a new one.</p>
+  <a class="btn blue" href="/">Start a vote</a>
+</section>
+
+<section class="stage" id="stage" aria-live="assertive">
+  <div class="sbg" id="sbg"></div>
+  <div id="stageBody"></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="/app.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = APP.esc;
+  const code = APP.code();
+  let vote = null, latest = null;
+
+  async function load() {
+    try {
+      latest = await APP.api.tally(code);
+      const max = Math.max(1, ...Object.values(latest.counts));
+      for (const m of vote.movies) {
+        const n = latest.counts[m.id] || 0;
+        $("count-" + m.id).textContent = n;
+        $("fill-" + m.id).style.width = (n / max) * 100 + "%";
+      }
+      const lead = vote.movies.reduce((a, m) => ((latest.counts[m.id] || 0) > (latest.counts[a.id] || 0) ? m : a), vote.movies[0]);
+      $("stats").innerHTML = `<div class="stat"><b>${latest.total}</b><span>Votes</span></div>
+        <div class="stat"><b>${latest.total ? esc(lead.title) : "—"}</b><span>In the lead</span></div>`;
+      $("guests").innerHTML = latest.tickets.map((t) => `<span class="guest">${esc(t.name)}</span>`).join("");
+      $("err").textContent = "";
+    } catch { $("err").textContent = "Reconnecting…"; }
+  }
+  function start(v) {
+    vote = v;
+    document.title = `{{APP_NAME}} · ${v.title} results`;
+    $("voteTitle").textContent = v.title;
+    $("codeA").textContent = $("codeB").textContent = v.code;
+    $("back").href = `/v/?c=${v.code}`;
+    $("bars").style.setProperty("--bhu", { 2: 9, 3: 8, 4: 6.4, 5: 5.2, 6: 4.4 }[v.movies.length] || 5);
+    $("bars").innerHTML = v.movies.map((m) => `<div class="vbar"><img src="${esc(APP.wide(m))}" alt="">
+        <div class="track2"><div class="fill" id="fill-${m.id}" style="width:0"></div><span class="lbl">${esc(m.title)}</span></div>
+        <div class="count" id="count-${m.id}">0</div></div>`).join("");
+    $("app").hidden = false;
+    APP.drawQR(APP.voteUrl(v.code));
+    load();
+    setInterval(() => { if (!$("stage").classList.contains("on")) load(); }, 3000);
+  }
+
+  // A slow, cinematic reveal: a line of type, then the winner's backdrop fades up.
+  $("reveal").addEventListener("click", async () => {
+    await load();
+    if (!latest || !latest.total) { $("err").textContent = "No votes yet."; return; }
+    const top = Math.max(...Object.values(latest.counts));
+    const tied = vote.movies.filter((m) => latest.counts[m.id] === top);
+    const win = tied[Math.floor(Math.random() * tied.length)];
+    new Image().src = win.backdrop || win.poster;
+    $("sbg").classList.remove("on");
+    $("stageBody").innerHTML = `<div class="drum">And tonight's pick is</div>`;
+    $("stage").classList.add("on");
+    setTimeout(() => {
+      $("sbg").style.backgroundImage = `url("${win.backdrop || win.poster}")`;
+      $("sbg").classList.add("on");
+      $("stageBody").innerHTML = `<div class="win">
+        <div class="kick">Tonight's pick</div>
+        ${win.logo ? `<img class="tl" src="${esc(win.logo)}" alt="${esc(win.title)}">` : `<div class="tt">${esc(win.title)}</div>`}
+        <div class="meta">${APP.meta(win)} ${APP.friendBadge(win)}</div>
+        <p>${tied.length > 1 ? "A tie — broken at random." : `${top} vote${top === 1 ? "" : "s"}.`}${win.service ? ` Streaming on ${esc(win.service.name)}.` : ""}</p>
+        <button class="btn ghost" type="button" id="close">Back to results</button></div>`;
+      $("close").onclick = () => { $("stage").classList.remove("on"); $("sbg").classList.remove("on"); };
+    }, 2400);
+  });
+
+  if (!code) location.replace("/");
+  else APP.api.vote(code).then(start).catch(() => { document.body.classList.remove("fit"); $("lost").hidden = false; });
+</script>
+</body>
+</html>
