@@ -13,7 +13,7 @@ import { newCode, normCode } from "../lib/core/codes.js";
 // A D1-shaped wrapper over in-memory SQLite with the real schema.
 function fakeD1() {
   const db = new DatabaseSync(":memory:");
-  for (const f of ["0001_init.sql", "0002_sync.sql"]) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), "utf8"));
+  for (const f of ["0001_init.sql", "0002_sync.sql", "0003_final_cut.sql"]) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), "utf8"));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     all: async () => ({ results: db.prepare(sql).all(...args) }),
@@ -210,4 +210,24 @@ test("the sync Worker only runs at the chosen local day and hour", async () => {
   assert.deepEqual(local(new Date("2026-11-30T08:00:00Z"), "America/New_York"), { day: "Mon", hour: 3 });
   assert.deepEqual(local(new Date("2027-06-07T07:00:00Z"), "America/New_York"), { day: "Mon", hour: 3 });
   assert.deepEqual(local(new Date("2026-11-30T03:00:00Z"), "Europe/London"), { day: "Mon", hour: 3 });
+});
+
+test("Final Cut: one pitch each, host-only shuffle to 3, voting only after", async () => {
+  const { makeAddMovie, makeShuffle } = await import("../lib/core/votes.js");
+  const add = makeAddMovie({ getMovie: async (e, id) => ({ id, title: "Movie " + id }) });
+  const shuffle = makeShuffle({ keep: 3 });
+  const r = await votes.onRequestPost({ request: post("/api/votes", { title: "Pitch night", ids: ["1"], mode: "everyone", by: "Host" }), env });
+  assert.equal(r.status, 201);
+  const { code, hostKey } = await r.json();
+  const pitch = (id, by) => add({ request: post("/api/add-movie", { code, id, by }), env });
+  assert.equal((await pitch("2")).status, 400);
+  for (const [id, by] of [["2", "Sam"], ["3", "Kim"], ["4", "Lee"], ["5", "Max"]]) assert.equal((await pitch(id, by)).status, 201);
+  assert.deepEqual((await (await pitch("6", "sam")).json()).movies.map((m) => m.id), ["1", "3", "4", "5", "6"]);
+  const cast = (movie) => tickets.onRequestPost({ request: post("/api/tickets", { show: code, name: "Zed", movie }), env });
+  assert.equal((await cast("1")).status, 409);
+  assert.equal((await shuffle({ request: post("/api/shuffle", { code, hostKey: "nope" }), env })).status, 403);
+  const s = await (await shuffle({ request: post("/api/shuffle", { code, hostKey }), env })).json();
+  assert.deepEqual([s.movies.length, s.pitched.length], [3, 5]);
+  assert.equal((await pitch("7", "Ana")).status, 409);
+  assert.equal((await cast(s.movies[0].id)).status, 201);
 });
