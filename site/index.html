@@ -331,10 +331,13 @@
   let mode = "host";
   document.querySelector(".modes").addEventListener("click", (e) => {
     const b = e.target.closest("[data-mode]"); if (!b) return;
-    mode = b.dataset.mode;
-    document.querySelectorAll(".modes [data-mode]").forEach((x) => x.setAttribute("aria-checked", x === b));
-    tray();
+    setMode(b.dataset.mode);
   });
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll(".modes [data-mode]").forEach((x) => x.setAttribute("aria-checked", x.dataset.mode === m));
+    tray();
+  }
   async function startVote(ids) {
     $("start").disabled = true; $("start").textContent = "Starting…";
     try {
@@ -346,10 +349,11 @@
       tray();
     }
   }
-  $("startPitch").onclick = () => { mode = "everyone"; startVote([...picks.keys()]); };
+  // Opens the picks tray in Final Cut mode, the same tray a movie's ＋ opens.
+  $("startPitch").onclick = () => setMode("everyone");
   function tray() {
     const n = picks.size;
-    $("tray").classList.toggle("on", n > 0);
+    $("tray").classList.toggle("on", n > 0 || mode === "everyone");
     $("chosen").innerHTML = [...picks.values()].map((m) => `<button type="button" data-unpick="${m.id}" aria-label="Remove ${esc(m.title)}"><img src="${esc(APP.wide(m))}" alt=""></button>`).join("");
     if (mode === "everyone") {
       $("count").textContent = n ? `Your ${n === 1 ? "pick goes" : `${n} picks go`} in the pool` : "Everyone pitches one";
