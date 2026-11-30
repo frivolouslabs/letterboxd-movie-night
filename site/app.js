@@ -31,7 +31,8 @@ const APP = (() => {
     search: (q) => call("search?q=" + encodeURIComponent(q)),
     similar: (id) => call("similar?id=" + encodeURIComponent(id)),
     vote: (c) => call("votes?c=" + c),
-    createVote: (title, ids) => post("votes", { title, ids }),
+    createVote: (title, ids, mode = "host") => post("votes", { title, ids, mode }),
+    shuffle: (c, hostKey) => post("shuffle", { code: c, hostKey }),
     tally: (c) => call("tickets?show=" + c),
     cast: (c, name, movie) => post("tickets", { show: c, name, movie }).then((d) => d.ticket),
   };

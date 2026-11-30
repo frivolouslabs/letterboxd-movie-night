@@ -44,6 +44,10 @@
     <div class="slide on"><div class="skel" style="position:absolute;inset:0;aspect-ratio:auto;flex:none"></div></div>
   </section>
   <section class="collections" id="collections" aria-label="Collections"></section>
+  <section class="pitch-cta">
+    <div><b>Try Final Cut.</b> Everyone pitches one movie, a shuffle makes the final cut of 3, then you vote.</div>
+    <button class="btn ghost" type="button" id="startPitch">🎲 Start a Final Cut</button>
+  </section>
   <div class="rows" id="rows"></div>
   <p class="foot">{{FRIEND}}'s ratings and reviews from their <a href="https://letterboxd.com/{{LETTERBOXD_USER}}/" target="_blank" rel="noopener" style="text-decoration:underline">public Letterboxd profile</a>. Movie info and pictures from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming info by JustWatch.</p>
 </main>
@@ -86,6 +90,10 @@
 
 <div class="tray" id="tray" aria-live="polite">
   <div class="lbl">My Picks<small id="count"></small></div>
+  <div class="modes" role="radiogroup" aria-label="How to pick">
+    <button type="button" role="radio" data-mode="host" aria-checked="true" title="You pick 2 to 6 movies, everyone votes">Host picks</button>
+    <button type="button" role="radio" data-mode="everyone" aria-checked="false" title="Everyone pitches one movie, a shuffle makes the final cut of 3, then everyone votes">🎲 Final Cut</button>
+  </div>
   <div class="chosen" id="chosen"></div>
   <input id="title" maxlength="40" placeholder="Movie Night" aria-label="Name your vote">
   <button class="btn blue" id="start" type="button" disabled>Start the vote</button>
@@ -127,6 +135,7 @@
       <li><b>Everyone votes</b><span>Scan the code with a phone, enter a name, choose a movie.</span></li>
       <li><b>Reveal tonight's pick</b><span>Open the results and press <em>Reveal tonight's pick</em>.</span></li>
     </ol>
+    <div class="howalt"><b>🎲 Or play Final Cut.</b> Can't agree on a shortlist? Press <em>Start a Final Cut</em>. Everyone scans the code and pitches one movie, and pitching again swaps yours. When everyone's in, the host presses <em>Shuffle</em>. The TV flips through every pick and lands on 3 at random, and then you vote on those 3.</div>
     <button class="btn light got" type="button">Got it</button>
   </div>
 </section>
@@ -319,24 +328,38 @@
     });
     tray();
   }
-  function tray() {
-    const n = picks.size;
-    $("tray").classList.toggle("on", n > 0);
-    $("chosen").innerHTML = [...picks.values()].map((m) => `<button type="button" data-unpick="${m.id}" aria-label="Remove ${esc(m.title)}"><img src="${esc(APP.wide(m))}" alt=""></button>`).join("");
-    $("count").textContent = n < 2 ? "Pick at least 2" : `${n} of 6`;
-    $("start").disabled = n < 2;
-  }
-  $("start").addEventListener("click", async () => {
+  let mode = "host";
+  document.querySelector(".modes").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]"); if (!b) return;
+    mode = b.dataset.mode;
+    document.querySelectorAll(".modes [data-mode]").forEach((x) => x.setAttribute("aria-checked", x === b));
+    tray();
+  });
+  async function startVote(ids) {
     $("start").disabled = true; $("start").textContent = "Starting…";
     try {
-      const { code, hostKey } = await APP.api.createVote($("title").value.trim() || "Movie Night", [...picks.keys()]);
+      const { code, hostKey } = await APP.api.createVote($("title").value.trim() || "Movie Night", ids, mode);
       APP.setHostKey(code, hostKey);
       location.href = `/v/?c=${code}`;
     } catch (err) {
       $("count").textContent = "Couldn't start it. Try again.";
-      $("start").textContent = "Start the vote"; $("start").disabled = false;
+      tray();
     }
-  });
+  }
+  $("startPitch").onclick = () => { mode = "everyone"; startVote([...picks.keys()]); };
+  function tray() {
+    const n = picks.size;
+    $("tray").classList.toggle("on", n > 0);
+    $("chosen").innerHTML = [...picks.values()].map((m) => `<button type="button" data-unpick="${m.id}" aria-label="Remove ${esc(m.title)}"><img src="${esc(APP.wide(m))}" alt=""></button>`).join("");
+    if (mode === "everyone") {
+      $("count").textContent = n ? `Your ${n === 1 ? "pick goes" : `${n} picks go`} in the pool` : "Everyone pitches one";
+      $("start").disabled = false; $("start").textContent = "Start the Final Cut";
+    } else {
+      $("count").textContent = n < 2 ? "Pick at least 2" : `${n} of 6`;
+      $("start").disabled = n < 2; $("start").textContent = "Start the vote";
+    }
+  }
+  $("start").addEventListener("click", () => startVote([...picks.keys()]));
 
   // ---------- Details ----------
   function openDetail(id) {

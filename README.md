@@ -2,7 +2,7 @@
 
 A streaming-service-style movie night built around a friend's taste on [Letterboxd](https://letterboxd.com).
 
-Everyone browses rows of movies: the friend's five-star films, recent watches, lists and watchlist, mixed with Top 10, Trending and genre rows. The host picks 2 to 6 movies and starts a vote. Everyone scans a QR code on the TV, votes from their phone, and the site reveals tonight's pick.
+Everyone browses rows of movies: the friend's five-star films, recent watches, lists and watchlist, mixed with Top 10, Trending and genre rows. The host picks 2 to 6 movies and starts a vote, or plays **Final Cut**: everyone pitches one movie and a shuffle cuts the pool to 3. Everyone scans a QR code on the TV, votes from their phone, and the site reveals tonight's pick.
 
 It's a fun gift for the movie person in your life: their own "Friend+" service, with their stars and reviews on every movie they've logged.
 
@@ -21,6 +21,8 @@ From [raytierneyplus.com](https://raytierneyplus.com):
 | ![Films page](docs/screenshots/films.jpg) | ![Search](docs/screenshots/search.jpg) |
 | **The vote on the TV**, with a QR code and live tally | **Anyone with the link can add a movie** |
 | ![Vote screen on a TV](docs/screenshots/vote-tv.jpg) | ![Add a movie](docs/screenshots/add-movie.jpg) |
+| **Final Cut:** everyone pitches one movie | **The shuffle** lands on 3 |
+| ![Final Cut pitches](docs/screenshots/final-cut.jpg) | ![The Final Cut shuffle](docs/screenshots/shuffle.jpg) |
 | **The results**, before the reveal | **Tonight's pick** |
 | ![Results](docs/screenshots/results.jpg) | ![The reveal](docs/screenshots/reveal.jpg) |
 
@@ -35,6 +37,7 @@ From [raytierneyplus.com](https://raytierneyplus.com):
 - **Alex's Films** is the friend's whole library on one page, with tabs for Watched, Reviews and Watchlist. Filter by genre, length, decade, the friend's stars, US rating or liked. Sort by recently watched, rating, title, release date or runtime.
 - **Every page has its own address**, so you can bookmark or share it: `/c/alexs-five-star-films` for a row, `/films/reviews` for the Reviews tab, `/search?q=heat` for a search.
 - **Voting:** pick 2 to 6 movies, then **Start the vote**. The TV screen shows a QR code and a live tally, and **Share link** sends the vote by text, so people can vote from anywhere. Shared links preview with the vote's name and movies. Anyone with the link can also **＋ Add a movie** to the vote (up to 10), and it shows up on every screen. Each phone casts one named vote. **Reveal tonight's pick** does a slow, cinematic reveal, and a tie is broken at random.
+- **Final Cut:** can't agree on a shortlist? Switch the picks tray to **🎲 Final Cut**, or press **Start a Final Cut** on the home page. Everyone scans the code and pitches one movie (pitching again swaps theirs, up to 20 people). When everyone's in, the host presses **Shuffle**. The TV flips through every pick and lands on 3 at random, and then everyone votes on those 3. Voting stays closed until the shuffle, and the shuffle happens on the server, so nobody can rig it.
 - **TV shows count too:** miniseries and specials the friend logged on Letterboxd, like *Over the Garden Wall*, are matched to the show.
 - **Keeps itself up to date:** an optional weekly job adds what the friend watched that week (see step 9).
 - **How it works** and **About** pop-ups, a **Make your own** link back to this repo, link previews, and phone, laptop and TV layouts. The TV voting screen fits on one screen.
@@ -48,7 +51,7 @@ Letterboxd data export ──► scripts/import-letterboxd.mjs ──► /api/ad
 Letterboxd public RSS (hourly) ──► "Recently watched" row          │
 Letterboxd public RSS (weekly Worker) ──► /api/admin/sync ──► D1     │
 TMDB (trending, discover, search) ──► general rows ────────────────┴──► /api/rows ──► the home page
-Votes and ballots ──► D1 (votes, ballots) ──► /api/votes, /api/tickets ──► vote and results screens
+Votes and ballots ──► D1 (votes, ballots) ──► /api/votes, /api/tickets, /api/shuffle ──► vote and results screens
 ```
 
 - **Hosting:** a static site in `site/` plus Cloudflare Pages Functions in `functions/api/`, with Cloudflare D1 (SQLite) for storage. There's no framework and no build tooling beyond a small placeholder-filling script.
@@ -126,6 +129,7 @@ You need Node 22.5 or newer, a free [Cloudflare](https://dash.cloudflare.com/sig
 cp .dev.vars.example .dev.vars      # fill in TMDB_TOKEN and ADMIN_KEY
 npx wrangler d1 execute movie-night --local --file migrations/0001_init.sql
 npx wrangler d1 execute movie-night --local --file migrations/0002_sync.sql
+npx wrangler d1 execute movie-night --local --file migrations/0003_final_cut.sql
 npm run dev                         # http://localhost:8788
 ADMIN_KEY=... npm run import -- letterboxd-export --site http://localhost:8788
 ```
@@ -135,10 +139,10 @@ ADMIN_KEY=... npm run import -- letterboxd-export --site http://localhost:8788
 ```
 config.js                 your names, username, lists, site URL
 site/                     the pages: home (index.html), vote screen (v/), results (winner/), app.js, app.css
-functions/api/            Pages Functions: rows, search, similar, library, votes, add-movie, tickets, admin/import, admin/sync
+functions/api/            Pages Functions: rows, search, similar, library, votes, add-movie, shuffle, tickets, admin/import, admin/sync
 lib/core/                 TMDB client, vote codes, votes and ballots
 lib/friend/               Letterboxd export and RSS parsing, TMDB matching, the D1 library, row definitions
-migrations/               the database schema (0001_init.sql, 0002_sync.sql)
+migrations/               the database schema (0001_init.sql, 0002_sync.sql, 0003_final_cut.sql)
 workers/weekly-sync/      the optional weekly sync Worker
 scripts/                  build.mjs (fills in config), import-letterboxd.mjs
 docs/screenshots/         the images in this README

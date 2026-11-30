@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- **Final Cut**, a second way to pick: everyone pitches one movie from their phone, the host presses **Shuffle**, and the TV flips through every pick and lands on 3 at random. Then everyone votes on those 3. Toggle it in the picks tray or press **Start a Final Cut** on the home page. How it works explains it.
+- One pitch per name (pitching again swaps it), up to 20. Ballots wait until the shuffle, and only the host can shuffle.
+- New migration: `migrations/0003_final_cut.sql`. **Upgrading:** run `npx wrangler d1 execute movie-night --remote --file migrations/0003_final_cut.sql`.
+
 ## 1.1.0
 
 - **Search bar** in the top bar, with results as you type. The friend's films come first.

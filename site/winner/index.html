@@ -65,6 +65,14 @@
 
   async function load() {
     try {
+      // Final Cut, still pitching: show the picks so far; the reveal waits for the shuffle.
+      if (vote.phase === "pitch") {
+        const v = await APP.api.vote(code);
+        if (v.phase === "pitch" || v.movies.map((m) => m.id).join() !== vote.movies.map((m) => m.id).join()) { vote = v; bars(); }
+      }
+      const waiting = vote.phase === "pitch";
+      $("reveal").disabled = waiting;
+      $("reveal").textContent = waiting ? "🎲 Waiting for the Final Cut shuffle" : "Reveal tonight's pick";
       latest = await APP.api.tally(code);
       // Movies added from someone's phone: rebuild the bars.
       if (Object.keys(latest.counts).sort().join(",") !== vote.movies.map((m) => m.id).sort().join(",")) { vote = await APP.api.vote(code); bars(); }
