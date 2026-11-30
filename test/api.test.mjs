@@ -153,3 +153,31 @@ test("every row has a page address", () => {
   assert.equal(new Set(slugs).size, slugs.length);
   assert.ok(slugs.every((s) => /^[a-z0-9-]+$/.test(s)));
 });
+
+test("matching is strict: exact titles or 'Title: Subtitle', never a near miss", async () => {
+  const { pick } = await import("../lib/friend/match.js");
+  const rs = [
+    { id: 1, title: "Behind Over the Garden Wall", release_date: "2015-01-01" },
+    { id: 2, title: "Let the Canary Sing", release_date: "2023-01-01" },
+    { id: 3, title: "Wake Up Dead Man: A Knives Out Mystery", release_date: "2025-11-26" },
+    { id: 4, title: "Sing Sing", release_date: "2024-07-12" },
+  ];
+  assert.equal(pick(rs, "Over the Garden Wall", 2014), null);
+  assert.equal(pick(rs, "Sing Sing", 2023)?.id, 4);
+  assert.equal(pick(rs, "Wake Up Dead Man", 2025)?.id, 3);
+});
+
+test("matchFilm prefers the exact year and a real entry, movie or TV", async () => {
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = new URL(url);
+    if (u.pathname.endsWith("/search/movie")) return Response.json({ results: [{ id: 50, title: "Over the Garden Wall", release_date: "2016-01-01", overview: "", vote_count: 0 }] });
+    if (u.pathname.endsWith("/search/tv")) return Response.json({ results: [{ id: 61617, name: "Over the Garden Wall", first_air_date: "2014-11-03", overview: "Two brothers…", vote_count: 900 }] });
+    if (u.pathname.endsWith("/tv/61617")) return Response.json({ id: 61617, name: "Over the Garden Wall", first_air_date: "2014-11-03", poster_path: "/p.jpg", genres: [], episode_run_time: [11], number_of_episodes: 10 });
+    return Response.json(MOVIE(Number(u.pathname.split("/").pop())));
+  };
+  try {
+    const m = await matchFilm(env, { title: "Over the Garden Wall", year: 2014 });
+    assert.deepEqual([m.id, m.kind, m.runtime], ["tv-61617", "tv", 110]);
+  } finally { globalThis.fetch = orig; }
+});
