@@ -28,12 +28,12 @@
 <body>
 <nav class="nav" id="nav">
   <a class="brand" href="/" aria-label="{{APP_NAME}} home">{{LOGO}}</a>
+  <label class="navsearch"><svg class="sicon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" type="search" placeholder="Search" autocomplete="off" enterkeyhint="search" aria-label="Search movies"><button type="button" class="sclear" id="qClear" aria-label="Clear search" hidden>✕</button></label>
   <div class="menu">
-    <a href="/" id="mHome" class="on"><span class="mi">⌂</span><span class="lbl">Home</span></a>
-    <button type="button" id="mSearch"><span class="mi">⌕</span><span class="lbl">Search</span></button>
-    <button type="button" id="mHow"><span class="mi"><span class="info-i" aria-hidden="true">i</span></span><span class="lbl">How it works</span></button>
-    <button type="button" id="mAbout"><span class="mi">✦</span><span class="lbl">About</span></button>
-    <button type="button" id="mPicks"><span class="mi">＋</span><span class="lbl">My Picks</span> <span class="picks-n" id="picksN" hidden></span></button>
+    <a href="/" id="mHome" class="on"><svg class="nicon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span class="lbl">Home</span></a>
+    <button type="button" id="mHow"><svg class="nicon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01"/></svg><span class="lbl">How it works</span></button>
+    <button type="button" id="mAbout"><svg class="nicon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z"/></svg><span class="lbl">About</span></button>
+    <button type="button" id="mLib"><svg class="nicon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span class="lbl">{{FRIEND}}'s Films</span></button>
   </div>
   <span class="right">{{TAGLINE}}</span>
 </nav>
@@ -48,9 +48,34 @@
 </main>
 
 <main class="page" id="searchPage" hidden>
-  <div style="height:72px"></div>
-  <div class="searchbar"><input id="q" type="search" placeholder="Search any movie — {{FRIEND}}'s come first" autocomplete="off" enterkeyhint="search" aria-label="Search movies"></div>
+  <div class="search-head"><h2 id="searchHead"></h2></div>
   <div id="results"></div>
+</main>
+
+<main class="page" id="libPage" hidden>
+  <div class="lib-head">
+    <h1>{{FRIEND}}'s Films</h1>
+    <div class="tabs" role="tablist" id="libTabs">
+      <button type="button" role="tab" data-view="watched" aria-selected="true">Watched</button>
+      <button type="button" role="tab" data-view="reviews" aria-selected="false">Reviews</button>
+      <button type="button" role="tab" data-view="watchlist" aria-selected="false">Watchlist</button>
+    </div>
+    <div class="filters" id="libFilters">
+      <label>Sort<select data-f="sort">
+        <option value="recent">Recently watched</option><option value="rating">{{FRIEND}}'s rating</option><option value="title">Title A–Z</option>
+        <option value="newest">Newest release</option><option value="oldest">Oldest release</option><option value="longest">Longest</option><option value="shortest">Shortest</option></select></label>
+      <label>Genre<select data-f="genre"><option value="">All genres</option></select></label>
+      <label>Length<select data-f="len"><option value="">Any length</option><option value="short">Under 90 min</option><option value="mid">90 min – 2 hr</option><option value="long">Over 2 hr</option></select></label>
+      <label>Released<select data-f="decade"><option value="">Any year</option></select></label>
+      <label>{{FRIEND}}'s stars<select data-f="stars"><option value="">Any</option><option value="5">★★★★★</option><option value="4.5">★★★★½ and up</option><option value="4">★★★★ and up</option><option value="3">★★★ and up</option><option value="none">Not rated</option></select></label>
+      <label>Rated<select data-f="cert"><option value="">Any rating</option></select></label>
+      <label class="chk"><input type="checkbox" data-f="liked" value="1"> ♥ Liked</label>
+      <button type="button" class="reset" id="libReset">Reset</button>
+    </div>
+    <p class="lib-count" id="libCount"></p>
+  </div>
+  <div class="grid lib-grid" id="libGrid"></div>
+  <div class="lib-more"><button type="button" class="btn ghost" id="libMore" hidden>Load more</button></div>
 </main>
 
 <main class="page" id="collPage" hidden>
@@ -128,7 +153,7 @@
     const list = isTop ? row.movies : row.movies.filter((m) => !shown.has(m.id));
     if (list.length < 4) return "";
     list.forEach((m) => shown.add(m.id));
-    return `<section class="row" ${row.key ? `id="row-${row.key}"` : ""}><h2>${esc(row.title)}</h2>
+    return `<section class="row" ${row.key ? `id="row-${row.key}"` : ""}><h2><a class="rowlink" href="${APP.base}/c/${row.slug}" data-slug="${row.slug}">${esc(row.title)}<span class="more">Explore all ›</span></a></h2>
       <div class="slider"><button type="button" class="handle prev" aria-label="Back" hidden>‹</button>
         <div class="viewport"><div class="track">${list.map(isTop ? top10 : tile).join("")}</div></div>
         <button type="button" class="handle next" aria-label="More">›</button></div></section>`;
@@ -217,7 +242,7 @@
   function buildCollections(list) {
     collections = list.filter((c) => c.count >= 4);
     $("collections").style.setProperty("--n", Math.min(5, collections.length));
-    $("collections").innerHTML = collections.slice(0, 5).map((c) => `<button type="button" class="coll" data-coll="${c.row}">
+    $("collections").innerHTML = collections.slice(0, 5).map((c) => `<button type="button" class="coll" data-slug="${c.slug}">
       <img alt="" id="cimg-${c.key}" hidden><span><small>{{APP_NAME}}</small><b>${esc(c.title)}</b></span></button>`).join("");
   }
   function collArt(key, movies) {
@@ -225,29 +250,59 @@
     const m = movies.find((x) => x.backdrop);
     if (img && m) { img.src = APP.wide(m); img.hidden = false; }
   }
-  async function openCollection(row) {
-    view("coll");
+  async function openCollection(slug, how = "push") {
+    view("coll"); go(`/c/${slug}`, how);
     $("collTitle").textContent = "…"; $("collSub").textContent = "";
     $("collGrid").innerHTML = '<div class="skel" style="flex:none"></div>'.repeat(10);
     try {
-      const d = await APP.api.row(row, 60);
+      const d = await fetch(`${APP.apiBase}rows?slug=${encodeURIComponent(slug)}&limit=60`).then((r) => { if (!r.ok) throw 0; return r.json(); });
       $("collTitle").textContent = d.row.title;
+      title(d.row.title);
       $("collSub").textContent = `${d.row.movies.length} movies`;
       $("collGrid").innerHTML = d.row.movies.map(tile).join("") || `<p class="empty" style="grid-column:1/-1;padding:0">Nothing here yet.</p>`;
     } catch { $("collGrid").innerHTML = `<p class="empty" style="grid-column:1/-1;padding:0">Couldn't load this. Try again in a minute.</p>`; }
   }
 
+  // ---------- Pages: every view has its own address and tab title ----------
+  const title = (t) => (document.title = t ? `${t} · {{APP_NAME}}` : "{{APP_NAME}}");
+  function go(path, how = "push") {
+    if (how === "none") return;
+    const url = APP.base + path;
+    if (location.pathname + location.search === url) return;
+    history[how === "replace" ? "replaceState" : "pushState"]({}, "", url);
+  }
+  function route() {
+    const path = location.pathname.slice(APP.base.length) || "/";
+    let m;
+    if ((m = path.match(/^\/c\/([a-z0-9-]+)\/?$/))) return openCollection(m[1], "none");
+    if ((m = path.match(/^\/films(?:\/(reviews|watchlist|all))?\/?$/))) return openLib(m[1] || "watched", "none");
+    if (/^\/search\/?$/.test(path)) {
+      const q = new URLSearchParams(location.search).get("q") || "";
+      $("q").value = q; $("q").dispatchEvent(new Event("input")); return;
+    }
+    clearSearch(); view("home"); title("");
+  }
+  addEventListener("popstate", route);
+
   // ---------- Views ----------
   function view(v) {
-    $("home").hidden = v !== "home"; $("searchPage").hidden = v !== "search"; $("collPage").hidden = v !== "coll";
-    $("mHome").classList.toggle("on", v === "home"); $("mSearch").classList.toggle("on", v === "search");
+    $("home").hidden = v !== "home"; $("searchPage").hidden = v !== "search"; $("collPage").hidden = v !== "coll"; $("libPage").hidden = v !== "lib";
+    $("mLib").classList.toggle("on", v === "lib");
+    $("mHome").classList.toggle("on", v === "home");
     $("nav").classList.toggle("solid", v !== "home" || scrollY > 20);
     scrollTo(0, 0);
-    if (v === "search") setTimeout(() => $("q").focus(), 50);
   }
-  $("mSearch").onclick = () => view("search");
-  $("mHome").onclick = (e) => { e.preventDefault(); view("home"); };
-  $("mPicks").onclick = () => { if (picks.size) $("title").focus(); else view("home"); };
+  $("mHome").onclick = (e) => { e.preventDefault(); clearSearch(); view("home"); go("/"); title(""); };
+  $("mHome").href = APP.base + "/";
+  function openLib(tab = "watched", how = "push") {
+    clearSearch(); view("lib");
+    lib.view = tab;
+    $("libTabs").querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-selected", x.dataset.view === tab));
+    go(tab === "watched" ? "/films" : `/films/${tab}`, how);
+    title({ watched: "{{FRIEND}}'s Films", reviews: "{{FRIEND}}'s Reviews", watchlist: "{{FRIEND}}'s Watchlist", all: "{{FRIEND}}'s Films" }[tab]);
+    loadLib(true);
+  }
+  $("mLib").onclick = () => openLib("watched");
 
   // ---------- Picks ----------
   function toggle(id) {
@@ -266,7 +321,6 @@
   function tray() {
     const n = picks.size;
     $("tray").classList.toggle("on", n > 0);
-    $("picksN").hidden = !n; $("picksN").textContent = n;
     $("chosen").innerHTML = [...picks.values()].map((m) => `<button type="button" data-unpick="${m.id}" aria-label="Remove ${esc(m.title)}"><img src="${esc(APP.wide(m))}" alt=""></button>`).join("");
     $("count").textContent = n < 2 ? "Pick at least 2" : `${n} of 6`;
     $("start").disabled = n < 2;
@@ -312,7 +366,7 @@
     const un = e.target.closest("[data-unpick]"); if (un) return toggle(un.dataset.unpick);
     if (e.target.closest(".dclose")) return closeDetail();
     const inf = e.target.closest("[data-info]"); if (inf) return openDetail(inf.dataset.info);
-    const co = e.target.closest("[data-coll]"); if (co) return openCollection(Number(co.dataset.coll));
+    const co = e.target.closest("[data-slug]"); if (co) { e.preventDefault(); return openCollection(co.dataset.slug); }
     const t = e.target.closest(".tile"); if (t) return openDetail(t.dataset.id);
   });
 
@@ -351,9 +405,19 @@
 
   // ---------- Search: your friend's films first, then everything ----------
   let st, ask = 0;
+  function clearSearch() { $("q").value = ""; $("qClear").hidden = true; $("results").innerHTML = ""; }
+  $("qClear").onclick = () => { clearSearch(); view("home"); go("/"); title(""); $("q").focus(); };
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Escape") { clearSearch(); view("home"); go("/"); title(""); $("q").blur(); } });
   $("q").addEventListener("input", () => {
     clearTimeout(st);
     const q = $("q").value.trim();
+    $("qClear").hidden = !$("q").value;
+    if (!q) { $("results").innerHTML = ""; if (!$("searchPage").hidden) { view("home"); go("/"); title(""); } return; }
+    const fresh = $("searchPage").hidden;
+    if (fresh) view("search");
+    go(`/search?q=${encodeURIComponent(q)}`, fresh && !/\/search\/?$/.test(location.pathname) ? "push" : "replace");
+    title(`Search: ${q}`);
+    $("searchHead").textContent = `Results for “${q}”`;
     if (q.length < 2) { $("results").innerHTML = ""; return; }
     st = setTimeout(async () => {
       const mine = ++ask;
@@ -382,6 +446,50 @@
   $("about").addEventListener("click", (e) => { if (e.target === $("about") || e.target.closest(".hclose, .got")) closeAbout(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("about").hidden) closeAbout(); });
 
+  // ---------- Films page: watched, reviews and watchlist, with filters and sorts ----------
+  const lib = { view: "watched", offset: 0, facets: false, ask: 0 };
+  function libQuery() {
+    const q = new URLSearchParams({ view: lib.view, offset: lib.offset });
+    document.querySelectorAll("#libFilters [data-f]").forEach((el) => {
+      const v = el.type === "checkbox" ? (el.checked ? "1" : "") : el.value;
+      if (v) q.set(el.dataset.f, v);
+    });
+    return q;
+  }
+  const libCard = (m) => lib.view === "reviews" && m.friend?.review
+    ? `<div class="rcard">${tile(m)}<p class="rsnip">“${esc(m.friend.review.split("\n")[0])}”</p></div>` : tile(m);
+  async function loadLib(reset) {
+    if (!lib.facets) {
+      lib.facets = true;
+      fetch("/api/library?facets=1").then((r) => r.json()).then((f) => {
+        const add = (sel, list, label = (x) => x) => list.forEach((x) => sel.insertAdjacentHTML("beforeend", `<option value="${esc(x)}">${esc(label(x))}</option>`));
+        add(document.querySelector('[data-f="genre"]'), f.genres || []);
+        add(document.querySelector('[data-f="decade"]'), f.decades || [], (d) => `${d}s`);
+        add(document.querySelector('[data-f="cert"]'), f.certs || []);
+      }).catch(() => {});
+    }
+    if (reset) { lib.offset = 0; $("libGrid").innerHTML = '<div class="skel" style="flex:none"></div>'.repeat(10); }
+    const mine = ++lib.ask;
+    try {
+      const d = await fetch("/api/library?" + libQuery(), { cache: "no-store" }).then((r) => r.json());
+      if (mine !== lib.ask) return;
+      const html = d.movies.map(libCard).join("");
+      if (reset) $("libGrid").innerHTML = html || `<p class="empty" style="grid-column:1/-1;padding:0">Nothing matches those filters.</p>`;
+      else $("libGrid").insertAdjacentHTML("beforeend", html);
+      lib.offset += d.movies.length;
+      $("libCount").textContent = `${d.total} film${d.total === 1 ? "" : "s"}`;
+      $("libMore").hidden = lib.offset >= d.total;
+    } catch { if (reset) $("libGrid").innerHTML = `<p class="empty" style="grid-column:1/-1;padding:0">Couldn't load the films. Try again.</p>`; }
+  }
+  $("libTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-view]"); if (!b) return;
+    openLib(b.dataset.view);
+  });
+  $("libFilters").addEventListener("change", () => loadLib(true));
+  $("libReset").onclick = () => { document.querySelectorAll("#libFilters select").forEach((s) => (s.selectedIndex = 0)); document.querySelector('#libFilters [data-f="liked"]').checked = false; loadLib(true); };
+  $("libMore").onclick = () => loadLib(false);
+
+  route();
   addEventListener("scroll", () => $("nav").classList.toggle("solid", scrollY > 20 || $("home").hidden), { passive: true });
 </script>
 </body>

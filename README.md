@@ -27,8 +27,10 @@ From [raytierneyplus.com](https://raytierneyplus.com):
 - **Home page:** a swipeable banner of the friend's recent favorites with their review, collection tiles, and about 20 rows. Rows like *Alex's Five-Star Films*, *Recently Watched by Alex*, *Because Alex Loved…* and *Alex's Favorite Thrillers* are mixed with *Top 10 Movies in the U.S. Today*, *Trending This Week*, *New Releases* and genre rows.
 - **Every tile** shows the friend's stars when they've logged the movie, plus a quick-add **＋**.
 - **Details** show artwork, the title logo, cast, runtime, US rating, streaming service, the friend's rating and review, and "More like this".
-- **Search** covers any movie on TMDB. The friend's films come first.
-- **Voting:** pick 2 to 6 movies, then **Start the vote**. The TV screen shows a QR code and a live tally, and **Share link** sends the vote by text, so people can vote from anywhere. Shared links preview with the vote's name and movies. Each phone casts one named vote. **Reveal tonight's pick** does a slow, cinematic reveal, and a tie is broken at random.
+- **Search** from the top bar covers any movie on TMDB. The friend's films come first.
+- **Alex's Films** is the friend's whole library on one page, with tabs for Watched, Reviews and Watchlist. Filter by genre, length, decade, the friend's stars, US rating or liked. Sort by recently watched, rating, title, release date or runtime.
+- **Every page has its own address**, so you can bookmark or share it: `/c/alexs-five-star-films` for a row, `/films/reviews` for the Reviews tab, `/search?q=heat` for a search.
+- **Voting:** pick 2 to 6 movies, then **Start the vote**. The TV screen shows a QR code and a live tally, and **Share link** sends the vote by text, so people can vote from anywhere. Shared links preview with the vote's name and movies. Anyone with the link can also **＋ Add a movie** to the vote (up to 10), and it shows up on every screen. Each phone casts one named vote. **Reveal tonight's pick** does a slow, cinematic reveal, and a tie is broken at random.
 - **How it works** and **About** pop-ups, link previews, and phone, laptop and TV layouts. The TV voting screen fits on one screen.
 
 ## How it works
@@ -113,7 +115,7 @@ ADMIN_KEY=... npm run import -- letterboxd-export --site http://localhost:8788
 ```
 config.js                 your names, username, lists, site URL
 site/                     the pages: home (index.html), vote screen (v/), results (winner/), app.js, app.css
-functions/api/            Pages Functions: rows, search, similar, votes, tickets, admin/import
+functions/api/            Pages Functions: rows, search, similar, library, votes, add-movie, tickets, admin/import
 lib/core/                 TMDB client, vote codes, votes and ballots
 lib/friend/               Letterboxd export and RSS parsing, TMDB matching, the D1 library, row definitions
 migrations/0001_init.sql  the database schema

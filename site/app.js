@@ -7,7 +7,10 @@ const APP = (() => {
     const c = (new URLSearchParams(location.search).get("c") || "").trim().toUpperCase();
     return /^[A-HJ-NP-Z2-9]{5}$/.test(c) ? c : null;
   }
+  const base = "";
   const voteUrl = (c) => `${location.origin}/v/?c=${c}`;
+  const votePath = (c) => `/v/?c=${c}`;
+  const resultsPath = (c) => `/winner/?c=${c}`;
 
   // Share a vote: the phone's share sheet where there is one, otherwise copy the link.
   async function share(c, title) {
@@ -70,5 +73,5 @@ const APP = (() => {
   const hostKey = (c) => store.get("app:host:" + c);
   const setHostKey = (c, k) => store.set("app:host:" + c, k);
 
-  return { esc, code, voteUrl, share, api, stars, friendBadge, runtime, meta, service, wide, art, drawQR, store, hostKey, setHostKey };
+  return { esc, code, base, voteUrl, votePath, resultsPath, share, apiBase: "/api/", api, stars, friendBadge, runtime, meta, service, wide, art, drawQR, store, hostKey, setHostKey };
 })();

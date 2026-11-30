@@ -32,7 +32,7 @@
   <form id="cast" autocomplete="off" novalidate>
     <div class="step">Your name</div>
     <input class="name" id="name" maxlength="30" placeholder="Type your name" autocapitalize="words" enterkeyhint="done">
-    <div class="step">Your pick</div>
+    <div class="step step-row">Your pick <button class="addmovie" id="addBtn" type="button">＋ Add a movie</button></div>
     <div class="choices" id="choices" role="group" aria-label="Pick a movie"></div>
     <button class="agree" id="agree" type="submit" disabled>Cast my vote</button>
     <div class="hint" id="hint" aria-live="polite"></div>
@@ -60,6 +60,17 @@
   <a class="btn blue" href="/">Start a vote</a>
 </section>
 
+<section class="howto" id="addm" hidden role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <div class="howcard addcard">
+    <button class="hclose" type="button" aria-label="Close">✕</button>
+    <div class="kick">Add to the vote</div>
+    <h2 id="addTitle">Add a movie</h2>
+    <label class="navsearch addsearch"><svg class="sicon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="addQ" type="search" placeholder="Search any movie" autocomplete="off" enterkeyhint="search" aria-label="Search for a movie to add"></label>
+    <p class="addnote" id="addNote"></p>
+    <div class="addlist" id="addList"></div>
+  </div>
+</section>
+
 <section class="voted" id="voted" aria-live="assertive">
   <div class="vcard" id="vcard"></div>
 </section>
@@ -76,31 +87,44 @@
     $("agree").disabled = !($("name").value.trim() && pick);
     $("hint").textContent = !$("name").value.trim() ? "Type your name" : !pick ? "Choose a movie" : "";
   }
+  const MAX = 10;
+  const ids = (movies) => movies.map((m) => m.id).join(",");
   async function tally() {
     try {
       const d = await APP.api.tally(code);
-      for (const m of vote.movies) $("tc-" + m.id).textContent = d.counts[m.id] || 0;
+      // Someone added a movie from their phone: reload the vote and redraw.
+      if (Object.keys(d.counts).sort().join(",") !== vote.movies.map((m) => m.id).sort().join(",")) {
+        const v = await APP.api.vote(code);
+        vote = v; render();
+      }
+      for (const m of vote.movies) { const el = $("tc-" + m.id); if (el) el.textContent = d.counts[m.id] || 0; }
       $("tc-total").innerHTML = `<span>Total votes</span><b style="margin-left:auto">${d.total}</b>`;
     } catch {}
+  }
+  // TV grid: up to 3 across for 1–3 movies, then 2–5 columns as the list grows (max 10).
+  const COLS = { 1: 1, 2: 2, 3: 3, 4: 2, 5: 3, 6: 3, 7: 4, 8: 4, 9: 5, 10: 5 };
+  function render() {
+    const v = vote, n = v.movies.length, cols = COLS[n] || 5;
+    $("choices").style.setProperty("--tvcols", cols);
+    $("choices").style.setProperty("--tvrows", Math.ceil(n / cols));
+    $("choices").style.setProperty("--cols", n === 3 ? 1 : 2);
+    $("choices").innerHTML = v.movies.map((m) => `
+      <button type="button" class="choice" data-id="${m.id}" aria-pressed="${m.id === pick}" aria-label="${esc(m.title)}">
+        <span class="art">${APP.art(m)}${APP.friendBadge(m)}</span>
+        <span class="cname">${esc(m.title)}</span>
+        <span class="cmeta">${APP.meta(m, { genres: false })}${m.addedBy ? ` <span class="sep">•</span><span class="added">Added by ${esc(m.addedBy)}</span>` : ""}</span>
+      </button>`).join("");
+    $("tally").innerHTML = v.movies.map((m) => `<div class="trow"><img src="${esc(APP.wide(m))}" alt=""><span class="tname">${esc(m.title)}</span><b id="tc-${m.id}">0</b></div>`).join("")
+      + `<div class="trow total" id="tc-total"></div>`;
+    $("addBtn").hidden = n >= MAX;
   }
   function start(v) {
     vote = v;
     document.title = `{{APP_NAME}} · ${v.title}`;
     $("voteTitle").textContent = v.title;
     $("codeA").textContent = $("codeB").textContent = v.code;
-    $("seeVotes").href = $("tallyCard").href = `/winner/?c=${v.code}`;
-    const n = v.movies.length, cols = n <= 3 ? n : n === 4 ? 2 : 3;
-    $("choices").style.setProperty("--tvcols", cols);
-    $("choices").style.setProperty("--tvrows", Math.ceil(n / cols));
-    $("choices").style.setProperty("--cols", n === 3 ? 1 : 2);
-    $("choices").innerHTML = v.movies.map((m) => `
-      <button type="button" class="choice" data-id="${m.id}" aria-pressed="false" aria-label="${esc(m.title)}">
-        <span class="art">${APP.art(m)}${APP.friendBadge(m)}</span>
-        <span class="cname">${esc(m.title)}</span>
-        <span class="cmeta">${APP.meta(m, { genres: false })}</span>
-      </button>`).join("");
-    $("tally").innerHTML = v.movies.map((m) => `<div class="trow"><img src="${esc(APP.wide(m))}" alt=""><span class="tname">${esc(m.title)}</span><b id="tc-${m.id}">0</b></div>`).join("")
-      + `<div class="trow total" id="tc-total"></div>`;
+    $("seeVotes").href = $("tallyCard").href = APP.resultsPath(v.code);
+    render();
     $("app").hidden = false;
     APP.drawQR(APP.voteUrl(v.code));
     $("share").onclick = async () => {
@@ -111,6 +135,48 @@
     refresh(); $("hint").textContent = "";
     tally(); setInterval(tally, 3000);
   }
+
+  // ---------- Add a movie (anyone with the link) ----------
+  function openAdd() { const m = $("addm"); m.hidden = false; requestAnimationFrame(() => m.classList.add("on")); $("addNote").textContent = `${vote.movies.length} of ${MAX} movies in this vote.`; setTimeout(() => $("addQ").focus(), 60); }
+  function closeAdd() { const m = $("addm"); m.classList.remove("on"); setTimeout(() => (m.hidden = true), 300); }
+  $("addBtn").onclick = openAdd;
+  $("addm").addEventListener("click", (e) => { if (e.target === $("addm") || e.target.closest(".hclose")) closeAdd(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("addm").hidden) closeAdd(); });
+  let at, aask = 0;
+  const addRow = (m) => {
+    const inVote = vote.movies.some((x) => x.id === m.id);
+    return `<div class="addrow"><img src="${esc(APP.wide(m))}" alt="" loading="lazy">
+      <div class="ainfo"><b>${esc(m.title)}</b><span>${APP.meta(m, { genres: false })} ${APP.friendBadge(m)}</span></div>
+      <button class="btn ${inVote ? "ghost" : "light"} addgo" type="button" data-add="${m.id}" ${inVote ? "disabled" : ""}>${inVote ? "In the vote" : "＋ Add"}</button></div>`;
+  };
+  $("addQ").addEventListener("input", () => {
+    clearTimeout(at);
+    const q = $("addQ").value.trim();
+    if (q.length < 2) { $("addList").innerHTML = ""; return; }
+    at = setTimeout(async () => {
+      const mine = ++aask;
+      $("addList").innerHTML = '<p class="addnote">Searching…</p>';
+      try {
+        const d = await APP.api.search(q);
+        if (mine !== aask) return;
+        const all = [...d.mine, ...d.movies];
+        $("addList").innerHTML = all.map(addRow).join("") || `<p class="addnote">No movies found for “${esc(q)}”.</p>`;
+      } catch { if (mine === aask) $("addList").innerHTML = '<p class="addnote">Search is having a moment. Try again.</p>'; }
+    }, 300);
+  });
+  $("addList").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-add]"); if (!b || b.disabled) return;
+    b.disabled = true; b.textContent = "Adding…";
+    try {
+      const r = await fetch(APP.apiBase + "add-movie", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code, id: b.dataset.add, by: $("name").value.trim() }) });
+      const d = await r.json();
+      if (d.movies) { vote.movies = d.movies; render(); tally(); }
+      if (r.ok) { b.textContent = "Added ✓"; b.className = "btn ghost addgo"; $("addNote").textContent = `${vote.movies.length} of ${MAX} movies in this vote.`; setTimeout(closeAdd, 700); }
+      else { b.textContent = d.error || "Couldn't add"; }
+    } catch { b.textContent = "Try again"; b.disabled = false; }
+  });
+
   $("choices").addEventListener("click", (e) => {
     const b = e.target.closest(".choice"); if (!b) return;
     pick = b.dataset.id;
@@ -127,7 +193,7 @@
       const m = vote.movies.find((x) => x.id === t.movie);
       $("vcard").innerHTML = `<div class="art">${APP.art(m)}</div><div class="kick">Vote ${String(t.id).padStart(2, "0")}</div>
         <h1>Your vote is in</h1><p>${esc(t.name)}, you picked <b>${esc(m.title)}</b>.</p>
-        <div class="acts"><a class="btn light" href="/winner/?c=${vote.code}">See results</a><button class="btn ghost" type="button" id="next">Next person</button></div>`;
+        <div class="acts"><a class="btn light" href="${APP.resultsPath(vote.code)}">See results</a><button class="btn ghost" type="button" id="next">Next person</button></div>`;
       $("voted").classList.add("on");
       $("next").onclick = () => {
         $("voted").classList.remove("on");

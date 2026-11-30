@@ -108,3 +108,48 @@ test("search puts the friend's films first, with their stars", async () => {
 test("matchFilm returns null when TMDB has nothing", async () => {
   assert.equal(await matchFilm(env, { title: "Nothing", year: 2010 }), null);
 });
+
+test("anyone with the link can add movies, up to 10, with no duplicates", async () => {
+  const { makeAddMovie } = await import("../lib/core/votes.js");
+  const add = makeAddMovie({ getMovie: async (e, id) => ({ id, title: "Movie " + id }), max: 4 });
+  const { code } = await (await votes.onRequestPost({ request: post("/api/votes", { ids: ["1", "2"] }), env })).json();
+  const call = (id, by) => add({ request: post("/api/add-movie", { code, id, by }), env });
+  const r = await call("3", "Sam");
+  assert.equal(r.status, 201);
+  const d = await r.json();
+  assert.deepEqual(d.movies.map((m) => m.id), ["1", "2", "3"]);
+  assert.equal(d.movies[2].addedBy, "Sam");
+  assert.equal((await call("3")).status, 409);
+  assert.equal((await call("4")).status, 201);
+  assert.equal((await call("5")).status, 409);
+  assert.equal((await add({ request: post("/api/add-movie", { code: "ZZZZZ", id: "9" }), env })).status, 404);
+});
+
+test("the films page filters and sorts the library", async () => {
+  const { library, libraryFacets } = await import("../lib/friend/store.js");
+  await importIt({
+    films: [
+      { key: "heat", title: "Heat", year: 1995, rating: 5, ord: 0 },
+      { key: "m3", title: "Movie 3", year: 2001, rating: 3, ord: 1 },
+      { key: "m4", title: "Movie 4", year: 2001, rating: null, ord: null },
+    ],
+    lists: { watchlist: ["m4"] },
+    reviews: [{ key: "m3", review: "Fine.", watched: "2026-01-03", rating: 3 }],
+  });
+  const ids = async (q) => (await library(env, q)).movies.map((m) => m.title);
+  // (The fake TMDB matches "Movie 3" and "Movie 4" to its "Movie 7".)
+  assert.deepEqual(await ids({ view: "watched", sort: "rating" }), ["Heat", "Movie 7"]);
+  assert.deepEqual(await ids({ view: "reviews" }), ["Movie 7"]);
+  assert.equal((await library(env, { view: "watchlist" })).total, 1);
+  assert.deepEqual(await ids({ view: "watched", decade: "1990" }), ["Heat"]);
+  assert.deepEqual(await ids({ view: "watched", stars: "4" }), ["Heat"]);
+  assert.deepEqual(await ids({ view: "all", genre: "Thriller", sort: "title" }), ["Heat", "Movie 7", "Movie 7"]);
+  const f = await libraryFacets(env);
+  assert.deepEqual(f.decades, [2000, 1990]);
+});
+
+test("every row has a page address", () => {
+  const slugs = ROWS.map((r) => r.slug);
+  assert.equal(new Set(slugs).size, slugs.length);
+  assert.ok(slugs.every((s) => /^[a-z0-9-]+$/.test(s)));
+});

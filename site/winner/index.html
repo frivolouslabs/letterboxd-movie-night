@@ -66,6 +66,8 @@
   async function load() {
     try {
       latest = await APP.api.tally(code);
+      // Movies added from someone's phone: rebuild the bars.
+      if (Object.keys(latest.counts).sort().join(",") !== vote.movies.map((m) => m.id).sort().join(",")) { vote = await APP.api.vote(code); bars(); }
       const max = Math.max(1, ...Object.values(latest.counts));
       for (const m of vote.movies) {
         const n = latest.counts[m.id] || 0;
@@ -79,16 +81,20 @@
       $("err").textContent = "";
     } catch { $("err").textContent = "Reconnecting…"; }
   }
+  function bars() {
+    const n = vote.movies.length;
+    $("bars").style.setProperty("--bhu", { 2: 9, 3: 8, 4: 6.4, 5: 5.2, 6: 4.4, 7: 3.8, 8: 3.4, 9: 3, 10: 2.7 }[n] || 5);
+    $("bars").innerHTML = vote.movies.map((m) => `<div class="vbar"><img src="${esc(APP.wide(m))}" alt="">
+        <div class="track2"><div class="fill" id="fill-${m.id}" style="width:0"></div><span class="lbl">${esc(m.title)}</span></div>
+        <div class="count" id="count-${m.id}">0</div></div>`).join("");
+  }
   function start(v) {
     vote = v;
     document.title = `{{APP_NAME}} · ${v.title} results`;
     $("voteTitle").textContent = v.title;
     $("codeA").textContent = $("codeB").textContent = v.code;
-    $("back").href = `/v/?c=${v.code}`;
-    $("bars").style.setProperty("--bhu", { 2: 9, 3: 8, 4: 6.4, 5: 5.2, 6: 4.4 }[v.movies.length] || 5);
-    $("bars").innerHTML = v.movies.map((m) => `<div class="vbar"><img src="${esc(APP.wide(m))}" alt="">
-        <div class="track2"><div class="fill" id="fill-${m.id}" style="width:0"></div><span class="lbl">${esc(m.title)}</span></div>
-        <div class="count" id="count-${m.id}">0</div></div>`).join("");
+    $("back").href = APP.votePath(v.code);
+    bars();
     $("app").hidden = false;
     APP.drawQR(APP.voteUrl(v.code));
     load();
