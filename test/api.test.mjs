@@ -181,3 +181,11 @@ test("matchFilm prefers the exact year and a real entry, movie or TV", async () 
     assert.deepEqual([m.id, m.kind, m.runtime], ["tv-61617", "tv", 110]);
   } finally { globalThis.fetch = orig; }
 });
+
+test("matching allows TMDB's own wording but still rejects near misses", async () => {
+  const { pick } = await import("../lib/friend/match.js");
+  assert.equal(pick([{ id: 1, title: "The School of Rock", release_date: "2003-10-03" }], "School of Rock", 2003)?.id, 1);
+  assert.equal(pick([{ id: 2, title: "Three Colors: Blue", release_date: "1993-09-08" }], "Three Colours: Blue", 1993)?.id, 2);
+  assert.equal(pick([{ id: 3, title: "Mission: Impossible - Dead Reckoning Part One", release_date: "2023-07-08" }], "Mission: Impossible – Dead Reckoning", 2023)?.id, 3);
+  assert.equal(pick([{ id: 4, title: "Behind Over the Garden Wall", release_date: "2015-01-01" }], "Over the Garden Wall", 2014), null);
+});

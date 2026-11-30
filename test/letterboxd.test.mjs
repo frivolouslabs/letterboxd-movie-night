@@ -18,7 +18,8 @@ test("fromExport merges watched, ratings, likes, reviews, watchlist and lists", 
     "watched.csv": "Date,Name,Year,Letterboxd URI\n2024-01-01,Old Film,1990,https://boxd.it/old\n2025-06-01,New Film,2025,https://boxd.it/new\n",
     "ratings.csv": "Date,Name,Year,Letterboxd URI,Rating\n2025-06-01,New Film,2025,https://boxd.it/new,4.5\n",
     "likes/films.csv": "Date,Name,Year,Letterboxd URI\n2024-01-02,Old Film,1990,https://boxd.it/old\n",
-    "reviews.csv": 'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Review,Tags,Watched Date\n2025-06-02,New Film,2025,https://boxd.it/new,4.5,,"Great, honestly.",,2025-06-01\n',
+    // Review rows link to the review (boxd.it/rev1), not the film.
+    "reviews.csv": 'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Review,Tags,Watched Date\n2025-06-02,New Film,2025,https://boxd.it/rev1,4.5,,"Great, honestly.",,2025-06-01\n',
     "watchlist.csv": "Date,Name,Year,Letterboxd URI\n2025-07-01,Someday,2019,https://boxd.it/some\n",
     "lists/faves.csv": "Letterboxd list export v7\nDate,Name,Tags,URL,Description\n2025-01-01,Faves,,https://boxd.it/l,\n\nPosition,Name,Year,URL,Description\n1,Old Film,1990,https://boxd.it/old,\n",
   };
