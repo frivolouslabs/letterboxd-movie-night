@@ -6,6 +6,8 @@ Everyone browses rows of movies: the friend's five-star films, recent watches, l
 
 It's a fun gift for the movie person in your life: their own "Friend+" service, with their stars and reviews on every movie they've logged.
 
+**See it live:** [raytierneyplus.com](https://raytierneyplus.com) is a real example built with this template.
+
 ## What it does
 
 - **Home page:** a swipeable banner of the friend's recent favorites with their review, collection tiles, and about 20 rows. Rows like *Alex's Five-Star Films*, *Recently Watched by Alex*, *Because Alex Loved…* and *Alex's Favorite Thrillers* are mixed with *Top 10 Movies in the U.S. Today*, *Trending This Week*, *New Releases* and genre rows.
