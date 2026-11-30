@@ -542,3 +542,14 @@ header.top .wordmark { font-size: 30px; }
 .row h2 .more { font-size: .62em; color: var(--glow); font-weight: 600; letter-spacing: .4px; opacity: 0; transform: translateX(-6px); transition: opacity .25s var(--ease), transform .25s var(--ease); }
 .row:hover h2 .more, .row h2 .rowlink:focus-visible .more { opacity: 1; transform: none; }
 @media (hover: none) { .row h2 .more { opacity: 1; transform: none; } }
+
+/* "Make your own": links to the open-source template on GitHub */
+#mMake .lbl { color: var(--glow); }
+#mMake .nicon { color: var(--glow); }
+@media (max-width: 640px) { #mHome { display: none; } }
+
+/* Keep top-bar labels on one line; the tagline only shows on very wide screens */
+.menu .lbl { white-space: nowrap; }
+@media (max-width: 1600px) { .nav .right { display: none; } }
+@media (max-width: 1250px) { .menu { gap: 20px; } .navsearch { flex-basis: 240px; } }
+@media (max-width: 1060px) and (min-width: 641px) { .menu .lbl { display: none; } .menu .nicon { width: 22px; height: 22px; } }
