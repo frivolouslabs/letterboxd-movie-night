@@ -5,14 +5,19 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=22.5" },
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test test/*.mjs",
-    "db:init": "wrangler d1 execute movie-night --remote --file migrations/0001_init.sql",
+    "db:init": "wrangler d1 execute movie-night --remote --file migrations/0001_init.sql && wrangler d1 execute movie-night --remote --file migrations/0002_sync.sql",
     "import": "node scripts/import-letterboxd.mjs",
     "dev": "npm run build && wrangler pages dev",
-    "deploy": "npm run build && wrangler pages deploy"
+    "deploy": "npm run build && wrangler pages deploy",
+    "sync:deploy": "cd workers/weekly-sync && wrangler deploy"
   },
-  "devDependencies": { "wrangler": "^4.0.0" }
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
 }

@@ -1,0 +1,15 @@
+# Weekly sync: pulls your friend's new Letterboxd diary entries into the site.
+# Runs every hour and only syncs at the day and hour below in your time zone (handles daylight saving).
+name = "movie-night-weekly-sync"
+main = "index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[triggers]
+crons = ["0 * * * *"]
+
+[vars]
+SYNC_URL = "https://example.com/api/admin/sync"   # your siteUrl + /api/admin/sync
+TIMEZONE = "America/New_York"
+DAY = "Mon"                                        # Mon, Tue, … Sun
+HOUR = "3"                                         # 0–23, local time

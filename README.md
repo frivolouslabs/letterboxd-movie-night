@@ -40,6 +40,7 @@ Letterboxd data export ──► scripts/import-letterboxd.mjs ──► /api/ad
                                                                    │
                                                           matched on TMDB (title + year)
 Letterboxd public RSS (hourly) ──► "Recently watched" row          │
+Letterboxd public RSS (weekly Worker) ──► /api/admin/sync ──► D1     │
 TMDB (trending, discover, search) ──► general rows ────────────────┴──► /api/rows ──► the home page
 Votes and ballots ──► D1 (votes, ballots) ──► /api/votes, /api/tickets ──► vote and results screens
 ```
@@ -91,6 +92,15 @@ You need Node 22.5 or newer, a free [Cloudflare](https://dash.cloudflare.com/sig
    ```
    Each film is matched on TMDB, 10 at a time, so a library of about 1,500 films takes a few minutes. Re-run it whenever they send a fresh export. Matched films are kept, and only ratings and order change.
 
+9. **Keep it fresh every week (optional).** A small Worker in `workers/weekly-sync` reads your friend's public diary feed once a week and adds what they've watched since, with their rating, review and watched date. Each diary entry is added once, and films already in the library are updated rather than duplicated.
+   ```sh
+   # In workers/weekly-sync/wrangler.toml, set SYNC_URL to your site + /api/admin/sync, and pick TIMEZONE, DAY and HOUR.
+   npm run sync:deploy
+   cd workers/weekly-sync && npx wrangler secret put ADMIN_KEY      # the same ADMIN_KEY as the site
+   ```
+   The Worker runs every hour but only syncs at the day and hour you chose, in your time zone. Daylight saving is handled. To run a sync right away: `curl -X POST -H "x-admin-key: $ADMIN_KEY" https://your-site/api/admin/sync`.
+   The feed only shows about the last 50 diary entries. That's plenty for a week, but it doesn't include rating changes on films watched long ago, so re-import a fresh export now and then for those.
+
 ### Optional
 
 - **Logo:** put a transparent PNG at `site/img/logo.png`. Without one, a text wordmark of `appName` is used.
@@ -106,6 +116,7 @@ You need Node 22.5 or newer, a free [Cloudflare](https://dash.cloudflare.com/sig
 ```sh
 cp .dev.vars.example .dev.vars      # fill in TMDB_TOKEN and ADMIN_KEY
 npx wrangler d1 execute movie-night --local --file migrations/0001_init.sql
+npx wrangler d1 execute movie-night --local --file migrations/0002_sync.sql
 npm run dev                         # http://localhost:8788
 ADMIN_KEY=... npm run import -- letterboxd-export --site http://localhost:8788
 ```
@@ -115,10 +126,11 @@ ADMIN_KEY=... npm run import -- letterboxd-export --site http://localhost:8788
 ```
 config.js                 your names, username, lists, site URL
 site/                     the pages: home (index.html), vote screen (v/), results (winner/), app.js, app.css
-functions/api/            Pages Functions: rows, search, similar, library, votes, add-movie, tickets, admin/import
+functions/api/            Pages Functions: rows, search, similar, library, votes, add-movie, tickets, admin/import, admin/sync
 lib/core/                 TMDB client, vote codes, votes and ballots
 lib/friend/               Letterboxd export and RSS parsing, TMDB matching, the D1 library, row definitions
-migrations/0001_init.sql  the database schema
+migrations/               the database schema (0001_init.sql, 0002_sync.sql)
+workers/weekly-sync/      the optional weekly sync Worker
 scripts/                  build.mjs (fills in config), import-letterboxd.mjs
 test/                     node:test suites (npm test)
 ```

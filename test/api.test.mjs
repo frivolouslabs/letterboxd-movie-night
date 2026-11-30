@@ -13,7 +13,7 @@ import { newCode, normCode } from "../lib/core/codes.js";
 // A D1-shaped wrapper over in-memory SQLite with the real schema.
 function fakeD1() {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+  for (const f of ["0001_init.sql", "0002_sync.sql"]) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), "utf8"));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     all: async () => ({ results: db.prepare(sql).all(...args) }),
@@ -188,4 +188,26 @@ test("matching allows TMDB's own wording but still rejects near misses", async (
   assert.equal(pick([{ id: 2, title: "Three Colors: Blue", release_date: "1993-09-08" }], "Three Colours: Blue", 1993)?.id, 2);
   assert.equal(pick([{ id: 3, title: "Mission: Impossible - Dead Reckoning Part One", release_date: "2023-07-08" }], "Mission: Impossible – Dead Reckoning", 2023)?.id, 3);
   assert.equal(pick([{ id: 4, title: "Behind Over the Garden Wall", release_date: "2015-01-01" }], "Over the Garden Wall", 2014), null);
+});
+
+test("the weekly diary sync adds new watches once, updates known films, and puts them first", async () => {
+  const { syncDiary, query, reviewedFilms } = await import("../lib/friend/store.js");
+  await importIt({ films: [{ key: "heat", title: "Heat", year: 1995, rating: 4, ord: 0, tmdbId: "949" }] });
+  const diary = [
+    { slug: "heat", title: "Heat", year: 1995, rating: 5, tmdbId: "949", watched: "2026-12-05", review: "Even better." },
+    { slug: "movie-12", title: "Movie 12", year: 2001, rating: 3.5, tmdbId: "12", watched: "2026-12-06", review: "" },
+    { slug: "episode", title: "Episode", year: 2020, rating: 4, tmdbId: null, watched: "2026-12-04", review: "" },
+  ];
+  assert.deepEqual(await syncDiary(env, diary), { added: 1, updated: 1, skipped: 1 });
+  assert.deepEqual(await syncDiary(env, diary), { added: 0, updated: 0, skipped: 3 });
+  const first = await query(env, "1 = 1", "f.ord", 2);
+  assert.deepEqual(first.map((m) => [m.id, m.friend.rating]), [["12", 3.5], ["949", 5]]);
+  assert.equal((await reviewedFilms(env, 5)).find((m) => m.id === "949").friend.review, "Even better.");
+});
+
+test("the sync Worker only runs at the chosen local day and hour", async () => {
+  const { local } = await import("../workers/weekly-sync/index.js");
+  assert.deepEqual(local(new Date("2026-11-30T08:00:00Z"), "America/New_York"), { day: "Mon", hour: 3 });
+  assert.deepEqual(local(new Date("2027-06-07T07:00:00Z"), "America/New_York"), { day: "Mon", hour: 3 });
+  assert.deepEqual(local(new Date("2026-11-30T03:00:00Z"), "Europe/London"), { day: "Mon", hour: 3 });
 });
