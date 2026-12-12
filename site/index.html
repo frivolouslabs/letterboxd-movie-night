@@ -89,10 +89,11 @@
 </main>
 
 <div class="tray" id="tray" aria-live="polite">
-  <div class="lbl">My Picks<small id="count"></small></div>
+  <div class="lbl"><span id="trayLbl">My Picks</span><small id="count"></small></div>
   <div class="modes" role="radiogroup" aria-label="How to pick">
     <button type="button" role="radio" data-mode="host" aria-checked="true" title="You pick 2 to 6 movies, everyone votes">Host picks</button>
     <button type="button" role="radio" data-mode="everyone" aria-checked="false" title="Everyone pitches one movie, a shuffle makes the final cut of 3, then everyone votes">🎲 Final Cut</button>
+    <button type="button" role="radio" data-mode="shot" aria-checked="false" title="Seal 2 to 6 movies in a pack and rip it: one wins at random">🎴 Final Shot</button>
   </div>
   <div class="chosen" id="chosen"></div>
   <input id="title" maxlength="40" placeholder="Movie Night" aria-label="Name your vote">
@@ -136,6 +137,7 @@
       <li><b>Reveal tonight's pick</b><span>Open the results and press <em>Reveal tonight's pick</em>.</span></li>
     </ol>
     <div class="howalt"><b>🎲 Or play Final Cut.</b> Can't agree on a shortlist? Press <em>Start a Final Cut</em>. Everyone scans the code and pitches one movie, and pitching again swaps yours. When everyone's in, the host presses <em>Shuffle</em>. The TV flips through every pick and lands on 3 at random, and then you vote on those 3.</div>
+    <div class="howalt"><b>🎴 Or rip a Final Shot.</b> Pick 2 to 6 movies, choose <em>Final Shot</em> and press <em>Rip the pack</em>. After a 3, 2, 1 countdown the pack rips open and one movie wins at random. Phones can scan the code to watch the rip too.</div>
     <button class="btn light got" type="button">Got it</button>
   </div>
 </section>
@@ -339,7 +341,7 @@
     tray();
   }
   async function startVote(ids) {
-    $("start").disabled = true; $("start").textContent = "Starting…";
+    $("start").disabled = true; $("start").textContent = mode === "shot" ? "Sealing the pack…" : "Starting…";
     try {
       const { code, hostKey } = await APP.api.createVote($("title").value.trim() || "Movie Night", ids, mode);
       APP.setHostKey(code, hostKey);
@@ -353,11 +355,15 @@
   $("startPitch").onclick = () => setMode("everyone");
   function tray() {
     const n = picks.size;
-    $("tray").classList.toggle("on", n > 0 || mode === "everyone");
+    $("tray").classList.toggle("on", n > 0 || mode === "everyone" || mode === "shot");
+    $("trayLbl").textContent = mode === "shot" ? "My Pack" : "My Picks";
     $("chosen").innerHTML = [...picks.values()].map((m) => `<button type="button" data-unpick="${m.id}" aria-label="Remove ${esc(m.title)}"><img src="${esc(APP.wide(m))}" alt=""></button>`).join("");
     if (mode === "everyone") {
       $("count").textContent = n ? `Your ${n === 1 ? "pick goes" : `${n} picks go`} in the pool` : "Everyone pitches one";
       $("start").disabled = false; $("start").textContent = "Start the Final Cut";
+    } else if (mode === "shot") {
+      $("count").textContent = n < 2 ? `Pick ${2 - n} more for the pack` : `${n} of 6 in the pack`;
+      $("start").disabled = n < 2; $("start").textContent = "🎴 Rip the pack";
     } else {
       $("count").textContent = n < 2 ? "Pick at least 2" : `${n} of 6`;
       $("start").disabled = n < 2; $("start").textContent = "Start the vote";

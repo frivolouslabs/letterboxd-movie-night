@@ -27,7 +27,7 @@ const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirect
 for (const f of walk(out).filter((f) => /\.(html|js|css)$/.test(f))) {
   let s = readFileSync(f, "utf8").replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in tokens ? tokens[k] : m));
   if (f.endsWith(".html")) {
-    s = s.replace(/(\/app\.(?:css|js))(?:\?v=\w+)?"/g, `$1?v=${v}"`);
+    s = s.replace(/(\/(?:app|shot)\.(?:css|js))(?:\?v=\w+)?"/g, `$1?v=${v}"`);
     if (!hasOG) s = s.replace(/^.*(og:image|twitter:image).*\n/gm, "").replace('content="summary_large_image"', 'content="summary"');
     if (!existsSync(join(src, "img/icon.png"))) s = s.replace(/^<link rel="(icon|apple-touch-icon)" href="\/img\/icon\.png">\n/gm, "");
   }
