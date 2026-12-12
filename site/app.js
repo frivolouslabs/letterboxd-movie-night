@@ -33,6 +33,7 @@ const APP = (() => {
     vote: (c) => call("votes?c=" + c),
     createVote: (title, ids, mode = "host") => post("votes", { title, ids, mode }),
     shuffle: (c, hostKey) => post("shuffle", { code: c, hostKey }),
+    rip: (c, hostKey) => post("rip", { code: c, hostKey }),
     tally: (c) => call("tickets?show=" + c),
     cast: (c, name, movie) => post("tickets", { show: c, name, movie }).then((d) => d.ticket),
   };

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- **Final Shot**, a third way to pick: seal 2 to 6 movies in a foil pack and rip it on the TV. A 3, 2, 1 countdown shakes the pack, it tears open, the face-down card glows gold and beats while a light runs along the lineup, then it flips to the winner with sparks and confetti. Toggle it in the picks tray. How it works explains it.
+- The server draws the winner with a fair random pick (`POST /api/rip`, host only). Phones that scan the code see the same rip and the same movie. A sealed pack takes no ballots or extra movies.
+- No new migration: Final Shot uses the `mode` and `phase` columns from 1.2.0.
+
 ## 1.2.0
 
 - **Final Cut**, a second way to pick: everyone pitches one movie from their phone, the host presses **Shuffle**, and the TV flips through every pick and lands on 3 at random. Then everyone votes on those 3. Toggle it in the picks tray or press **Start a Final Cut** on the home page. How it works explains it.

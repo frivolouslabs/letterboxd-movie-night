@@ -97,6 +97,7 @@
         <div class="count" id="count-${m.id}">0</div></div>`).join("");
   }
   function start(v) {
+    if (v.mode === "shot") return location.replace(APP.votePath(v.code));
     vote = v;
     document.title = `{{APP_NAME}} · ${v.title} results`;
     $("voteTitle").textContent = v.title;

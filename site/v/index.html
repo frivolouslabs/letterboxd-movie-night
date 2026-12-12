@@ -21,6 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/shot.css">
 </head>
 <body class="fit">
 <div class="tv" id="app" hidden>
@@ -84,6 +85,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="/app.js"></script>
+<script src="/shot.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = APP.esc;
@@ -158,7 +160,22 @@
     $("tally").innerHTML = v.movies.map((m) => `<div class="trow"><img src="${esc(APP.wide(m))}" alt=""><span class="tname">${esc(m.title)}</span><b id="tc-${m.id}">${pitching() ? "" : 0}</b></div>`).join("")
       + `<div class="trow total" id="tc-total"></div>`;
   }
+  // Final Shot: the pack rip, in this site's blue, with the suspense pace (a countdown, then a gold card).
   function start(v) {
+    if (v.mode === "shot") {
+      document.title = `{{APP_NAME}} · ${v.title}`;
+      return FinalShot.start(v, {
+        code, host: isHost(), pace: "suspense", theme: "t-blue", brand: `{{LOGO}}`,
+        logo: `<a class="logo fs-logo-img" href="/">{{LOGO}}</a>`, home: "/",
+        soundKey: "app:sound", btn: ["blue", "light", "ghost"],
+        sparks: ["#ffffff", "#1fd1f9", "#ffd447", "#ffffff", "#8fe8ff", "#0483ee"], confetti: ["#ffffff", "#0072d2", "#ffd447", "#1fd1f9", "#ffffff"],
+        esc: APP.esc, store: APP.store, runtime: APP.runtime, drawQR: APP.drawQR, voteUrl: APP.voteUrl, votePath: APP.votePath,
+        hostKey: APP.hostKey, setHostKey: APP.setHostKey, api: APP.api,
+        newPack: (title, ids) => APP.api.createVote(title, ids, "shot"),
+        meta: (m) => APP.meta(m),
+        service: (m) => (m.service ? `<span class="fi-svc">${APP.service(m)}</span>` : ""),
+      });
+    }
     vote = v;
     document.title = `{{APP_NAME}} · ${v.title}`;
     $("voteTitle").textContent = v.title;

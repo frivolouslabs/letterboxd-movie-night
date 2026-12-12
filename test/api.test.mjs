@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import * as votes from "../functions/api/votes.js";
 import * as tickets from "../functions/api/tickets.js";
+import * as rip from "../functions/api/rip.js";
 import * as importer from "../functions/api/admin/import.js";
 import * as search from "../functions/api/search.js";
 import { row, ROWS } from "../lib/friend/rows.js";
@@ -230,4 +231,45 @@ test("Final Cut: one pitch each, host-only shuffle to 3, voting only after", asy
   assert.deepEqual([s.movies.length, s.pitched.length], [3, 5]);
   assert.equal((await pitch("7", "Ana")).status, 409);
   assert.equal((await cast(s.movies[0].id)).status, 201);
+});
+
+test("Final Shot: seal 2 to 6 movies, the host rips, one wins at random and the result sticks", async () => {
+  const make = (ids) => votes.onRequestPost({ request: post("/api/votes", { title: "Shot", ids, mode: "shot" }), env });
+  assert.equal((await make(["1"])).status, 400);
+  assert.equal((await make(["1", "2", "3", "4", "5", "6", "7"])).status, 400);
+  const { code, hostKey } = await (await make(["1", "3", "4", "5"])).json();
+  const load = async () => (await votes.onRequestGet({ request: get("/api/votes?c=" + code), env })).json();
+  let v = await load();
+  assert.equal(v.mode, "shot");
+  assert.equal(v.phase, "sealed");
+  assert.equal(v.pitched, null); // no result until the rip
+  // No voting and no extra movies in a sealed pack.
+  assert.equal((await tickets.onRequestPost({ request: post("/api/tickets", { show: code, name: "Sam", movie: "1" }), env })).status, 409);
+  const { makeAddMovie } = await import("../lib/core/votes.js");
+  const add = makeAddMovie({ getMovie: async (e, id) => ({ id, title: "Movie " + id }) });
+  assert.equal((await add({ request: post("/api/add-movie", { code, id: "2", by: "X" }), env })).status, 409);
+  const ripIt = (key) => rip.onRequestPost({ request: post("/api/rip", { code, hostKey: key }), env });
+  assert.equal((await ripIt("nope")).status, 403);
+  const r = await ripIt(hostKey);
+  assert.equal(r.status, 200);
+  const { order } = await r.json();
+  assert.deepEqual(order.map((m) => m.id).sort(), ["1", "3", "4", "5"]);
+  v = await load();
+  assert.equal(v.phase, "ripped");
+  assert.deepEqual(v.pitched.map((m) => m.id), order.map((m) => m.id));
+  // Ripping again (even by a guest) replays the same result.
+  assert.deepEqual((await (await ripIt(undefined)).json()).order.map((m) => m.id), order.map((m) => m.id));
+  // A regular vote isn't a pack.
+  const plain = await (await votes.onRequestPost({ request: post("/api/votes", { ids: ["1", "2"] }), env })).json();
+  assert.equal((await rip.onRequestPost({ request: post("/api/rip", plain), env })).status, 404);
+});
+
+test("Final Shot: every movie can win", async () => {
+  const wins = new Set();
+  for (let i = 0; i < 40 && wins.size < 3; i++) {
+    const { code, hostKey } = await (await votes.onRequestPost({ request: post("/api/votes", { ids: ["1", "4", "5"], mode: "shot" }), env })).json();
+    const { order } = await (await rip.onRequestPost({ request: post("/api/rip", { code, hostKey }), env })).json();
+    wins.add(order.at(-1).id);
+  }
+  assert.equal(wins.size, 3);
 });

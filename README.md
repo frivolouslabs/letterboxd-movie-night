@@ -2,7 +2,7 @@
 
 A streaming-service-style movie night built around a friend's taste on [Letterboxd](https://letterboxd.com).
 
-Everyone browses rows of movies: the friend's five-star films, recent watches, lists and watchlist, mixed with Top 10, Trending and genre rows. The host picks 2 to 6 movies and starts a vote, or plays **Final Cut**: everyone pitches one movie and a shuffle cuts the pool to 3. Everyone scans a QR code on the TV, votes from their phone, and the site reveals tonight's pick.
+Everyone browses rows of movies: the friend's five-star films, recent watches, lists and watchlist, mixed with Top 10, Trending and genre rows. The host picks 2 to 6 movies and starts a vote, or plays **Final Cut** (everyone pitches one movie and a shuffle cuts the pool to 3) or **Final Shot** (the picks are sealed in a foil pack that rips open on the TV, and one wins at random). Everyone scans a QR code on the TV, votes from their phone, and the site reveals tonight's pick.
 
 It's a fun gift for the movie person in your life: their own "Friend+" service, with their stars and reviews on every movie they've logged.
 
@@ -26,6 +26,8 @@ From [raytierneyplus.com](https://raytierneyplus.com):
 | **The results**, before the reveal | **Tonight's pick** |
 | ![Results](docs/screenshots/results.jpg) | ![The reveal](docs/screenshots/reveal.jpg) |
 
+<p align="center"><img src="docs/screenshots/final-shot.jpg" alt="Final Shot: the pack rips and one movie wins" width="720"><br><em>Final Shot: the pack rips and one movie wins</em></p>
+
 <p align="center"><img src="docs/screenshots/vote-phone.jpg" alt="Voting from a phone" width="300"><br><em>Voting from a phone</em></p>
 
 ## What it does
@@ -38,6 +40,7 @@ From [raytierneyplus.com](https://raytierneyplus.com):
 - **Every page has its own address**, so you can bookmark or share it: `/c/alexs-five-star-films` for a row, `/films/reviews` for the Reviews tab, `/search?q=heat` for a search.
 - **Voting:** pick 2 to 6 movies, then **Start the vote**. The TV screen shows a QR code and a live tally, and **Share link** sends the vote by text, so people can vote from anywhere. Shared links preview with the vote's name and movies. Anyone with the link can also **＋ Add a movie** to the vote (up to 10), and it shows up on every screen. Each phone casts one named vote. **Reveal tonight's pick** does a slow, cinematic reveal, and a tie is broken at random.
 - **Final Cut:** can't agree on a shortlist? Switch the picks tray to **🎲 Final Cut**, or press **Start a Final Cut** on the home page. Everyone scans the code and pitches one movie (pitching again swaps theirs, up to 20 people). When everyone's in, the host presses **Shuffle**. The TV flips through every pick and lands on 3 at random, and then everyone votes on those 3. Voting stays closed until the shuffle, and the shuffle happens on the server, so nobody can rig it.
+- **Final Shot:** no vote at all. Pick 2 to 6 movies, switch the picks tray to **🎴 Final Shot** and press **Rip the pack**. After a 3, 2, 1 countdown the foil pack tears open, the face-down card glows gold while a light runs along the lineup, and it flips to tonight's movie. The server draws the winner (every movie has the same chance), and phones that scan the code watch the same rip. Sound is synthesized in the browser, with a mute button.
 - **TV shows count too:** miniseries and specials the friend logged on Letterboxd, like *Over the Garden Wall*, are matched to the show.
 - **Keeps itself up to date:** an optional weekly job adds what the friend watched that week (see step 9).
 - **How it works** and **About** pop-ups, a **Make your own** link back to this repo, link previews, and phone, laptop and TV layouts. The TV voting screen fits on one screen.
